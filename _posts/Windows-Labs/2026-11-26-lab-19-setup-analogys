@@ -150,15 +150,24 @@ so the VM only gets a screwdriver. Alan the Fool once argued with a bouncer like
 
 The technical point: when Windows' hypervisor is active, VirtualBox runs in "native API" (NEM) mode on top of Hyper-V, and AVX/AVX2 are often not passed through to the guest.
 
-Everything is fine, it's not yet the end of the world. 
+Lab 19 Hardening Splunk01 VM  
+
+Next Step was to Harden Splunk01 VM - The HP Laptop can't reach a VM on LabNet directly, so I need to open a door on the Hp laptop that leads through to Splunk01. 
+
+Analogy: LabNet is a walled courtyard, and Splunk01's kennel sits inside it with no gate to the street. Miss Silky cuts a tiny door marked 2222 in the castle wall and ties a rope from it straight 
+to the kennel's door 22. Anyone knocking on 2222 gets passed through to the kennel, where Mutley checks their key. Alan the Fool knocks on door 2223 for an hour, gets nothing, and ends up licking
+the wall out of frustration. Wrong door means no rope.
+
+Technical point: a port-forwarding rule sends traffic arriving at a port on the Omen (127.0.x.x:2222) to a port on the VM (10.0.x.x:22).
+
 
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-Installed a New Modem 
+Installed a New Modem (before setting up Splunk)
 
 Locking down the Ubuntu server's address and harden the router 
 
 Analogy: at the moment, the router is a cloakroom attendant who hands out a random ticket number to each guest. Today the server got ticket 8. If it's off
-when the power drops, it could get ticket 23 next time, and then Mutley's guest list (your ufw rules) and the Splunk forwarders all go to the wrong coat hook.
+when the power drops, it could get ticket 23 next time, and then Mutley's guest list (ufw rules) and the Splunk forwarders all go to the wrong coat hook.
 A DHCP reservation staples the server's name to ticket 8 permanently. Alan once lost his coat ticket and was swapped for a coat rack. Nobody noticed for a week
 including Alan.
 
@@ -183,7 +192,7 @@ Guests get their own 192.168.x.x network, and I tested that they can't reach the
 My Analoby: Miss Silky built the verandah, then tried every door and window from outside. Alan climbed through his own window to steal snacks and found it bricked up. Mutley, lying behind the bricks, 
 didn't even open an eye.
 
-For my home network this is a security hardening of my own internet setup with evidence: guest and IoT-style devices segmented from the lab and personal network, with isolation tested rather than assumed.
+For my home network this is a security hardening of my own internet setup with documentation: guest and IoT-style devices segmented from the lab and personal network, with isolation tested rather than assumed.
 
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
