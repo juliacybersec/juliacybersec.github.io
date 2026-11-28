@@ -160,6 +160,18 @@ the wall out of frustration. Wrong door means no rope.
 
 Technical point: a port-forwarding rule sends traffic arriving at a port on the Omen (127.0.x.x:2222) to a port on the VM (10.0.x.x:22).
 
+Lab 19 Installing Splunk 
+
+After hardening up and preparing it's time to install Splunk. The "youtube guru's all suggest running your own SIEM, I noticed that their was a lot of thumbnail videos suggesting to use Wassah. Initially 
+I thought the reason for this was due to the cost or because it ran lighter. With SPLUNK being popular and widely used it makes sense to be familiar with it.
+
+The current release is Splunk Enterprise 10.6.1, released on October 16, 2026. 
+
+Mutley's watchtower is built and the locks are on. Now Miss Silky carries in the big screens and the giant filing cabinet where every CCTV tape in the kingdom gets stored and searched. 
+Alan the Fool wants to run the watchtower himself as the king (root). Miss Silky gives that job to a separate guard called "splunk" instead, so that if a dodgy tape ever explodes, it only blows up the
+guard's own desk, not the whole castle.
+
+A technical note : Splunk installs to /opt/splunk, runs as its own splunk user rather than root, and serves its web interface on port 8000.
 
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 Installed a New Modem (before setting up Splunk)
