@@ -349,26 +349,17 @@ Analogy: Mutley barks at every intruder, but Miss Silky's hearing aid battery ha
 Meanwhile Alan the Fool has let three burglars in through the kitchen. So every morning Miss Silky claps once to check she can hear Mutley bark back.
 The technical point: monitor your log sources as well as your logs, because a silent source creates false negatives.
 
-Splunk web access log showed my browser connections coming from 10.0.x.x, not from the host laptops real address because of the LabNet port forwarding.
 
+Splunk web access log showed my browser connections coming from 10.0.x.x, not from the host laptops real address because of the LabNet port forwarding.
 Why does NAT/port forwarding hide the real source, and why could that cause trouble for an analyst investigating an incident?
 
-NAT rewrites the source IP in the packet before it reaches the destination. So Splunk's log records the NAT gateway's IP (10.0.2.1), not your laptop's real IP. The original address only lives in the NAT device's memory and is gone once the connection ends.
-
-
-
-
-
+NAT rewrites the source IP in the packet before it reaches the destination. So Splunk's log records the NAT gateway's IP (10.0.2.1), not your laptop's real IP.
+The original address only lives in the NAT device's memory and is gone once the connection ends.
 
 Why that's a problem:
-
-Every device behind that NAT looks identical in the logs. If an incident happens, you can't tell which machine made the request — and you can't go back and find out later, because the mapping was never saved.
-
-
-
-
-
-Simple fix for your lab: Use bridged networking so each VM has its own real IP on LabNet.
+Every device behind that NAT looks identical in the logs. If an incident happens, you can't tell which machine made the request — and you can't go back and find out later,
+because the mapping was never saved.
+Simple fix: Use bridged networking so each VM has its own real IP on LabNet.
 
 
 
