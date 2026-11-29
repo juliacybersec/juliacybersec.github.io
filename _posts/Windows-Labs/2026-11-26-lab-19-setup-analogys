@@ -1,4 +1,4 @@
-Lab 19 Setup Explainer Using Analogy's 
+Lab 19 SPLUNK Setup Explainer with Analogy's 
 
 Key-based login
 
@@ -109,22 +109,25 @@ The turtle means slow and no AVX, V chip means direct and AVX visible.
 
 Memory Integrity (HVCI) uses the hypervisor to check every kernel driver before Windows lets it load. Malicious or known-vulnerable drivers get blocked. That's how it stops rootkits and "bring your
 own vulnerable driver" attacks, where ransomware gangs load a buggy signed driver to kill antivirus.
-VBS also powers Credential Guard, which locks login secrets away from LSASS. Tools like Mimikatz can't scrape hashes for pass-the-hash attacks, that is the Kerberos vs NTLM work showed in Lab 17.
+VBS also powers Credential Guard, which locks login secrets away from LSASS. Tools like Mimikatz can't scrape hashes for pass-the-hash attacks, that is the Kerberos vs NTLM work
+showed in Lab 17.
 
 Analogy: Mutley normally sits in a sealed glass booth below the castle floor, sniffing every new guard (driver) before they're allowed into the throne room (the kernel). To fit Miss Silky's new watchtower 
 in, she let Mutley out of the booth. Now guards walk straight into the throne room without being sniffed. Alan the Fool immediately hires one called "TotallyLegitDriver.sys", who unplugs the castle 
 alarm and starts eating the crown jewels.
-The technical point: turning off Memory Integrity and VBS removes the hypervisor-enforced kernel driver checks and Credential Guard. That makes kernel-level malware and credential theft easier.
 
-This was a trade-off that I made knowing but I had the BitLocker key saved just in case.
+The technical point: turning off Memory Integrity and VBS removes the hypervisor-enforced kernel driver checks and Credential Guard. That makes kernel-level malware and credential
+theft easier.
+
+This was a trade-off that I made knowing, but I had the BitLocker key saved just in case.
 
 Note: Disabling Memory Integrity trades away a kernel-protection security feature. If you later re-enable it (or a Windows update does), the turtle and missing AVX will return. 
 
-What it means for my old Laptop: Splunk's KV store needs AVX. On this CPU it would crash with an "illegal instruction" error. Splunk might still half-run, but that's an unsupported setup and not 
-one I'd build my lab on.
+What it means for my old Laptop: Splunk's KV store needs AVX. On this CPU it would crash with an "illegal instruction" error. Splunk might still half-run, but that's an unsupported
+setup and not one I'd build my lab on.
 
-The good news is the laptop isn't wasted. It's already hardened, so it can become a Linux log source. A universal forwarder on it would send its SSH and auth logs to Splunk. Forwarders don't run the KV store,
-so they don't need AVX. That gives Windows and Linux logs to hunt through, which gives a better variety in my SOC portfolio than Windows alone.
+The good news is the laptop isn't wasted. It's already hardened, so it can become a Linux log source. A universal forwarder on it would send its SSH and auth logs to Splunk.
+Forwarders don't run the KV store, so they don't need AVX. That gives Windows and Linux logs to hunt through, which gives a better variety in my SOC portfolio than Windows alone.
 
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -165,7 +168,6 @@ Cable Connected is ticked: a virtual "network cable plugged in". Unticking it is
 Port Forwarding: may be greyed out here, which is normal. For a NAT Network, port forwarding is set in Network Manager, not on the VM. That's the C4 step where I would let Windows Terminal reach 
 Splunk01 for SSH and the Splunk web page.
 
-
 The analogy: LabNet is the castle's private courtyard. DC01, Win11-Ent-Lab and Splunk01 all live inside the walls and can shout to each other. The gate (VirtualBox's NAT router at .1) lets them go out to the 
 market (the internet), but strangers from outside can't wander in. Bridged would be like moving Mutley's kennel out onto the main road. Alan once did exactly that, and the kennel got hit by a bus.
 The technical point: NAT Network gives the lab VMs one shared subnet with outbound internet access, and keeps them isolated from your home LAN unless you deliberately add port forwards.
@@ -184,9 +186,8 @@ These fingerprints show again when you SSH in for the first time.
 
 If this ever happens just click inside the VM window and press Enter once for a fresh splunk01 login: line appears at the bottom.
 
-------------------------------------------------------------------------------------------
-
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
 Lab 19 Part 4 Hardening Splunk01 VM  
 
 Next Step was to Harden Splunk01 VM - The HP Laptop can't reach a VM on LabNet directly, so I need to open a door on the Hp laptop that leads through to Splunk01. 
@@ -223,6 +224,21 @@ Alan the Fool tries the back window (port 3389) of the kennel. Mutley bites him 
 
 Technical point: a SIEM searches logs about traffic (firewall, auth and web logs) but doesn't capture the packets themselves.
 
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Learning Splunk - The SPL (Splunk's search language)  
+
+Every Splunk search follows the same pattern:
+
+where to look | what to do with it | how to show it
+
+Picture Mutley at a conveyor belt of logs. The first part tells him which pile to sniff through, like index=main sourcetype=linux_secure. Each | passes what he's dug out to the next
+station. stats count by user is Mutley sorting the bones into heaps and counting each heap. sort -count lines the heaps up from biggest to smallest. table lays the results out neatly
+on the floor. Alan the Fool tries to memorise whole searches and drowns in the pile. Miss Silky only remembers the stations.
+
+In plain terms, SPL is a pipeline. You filter events first, then each | sends the results to the next command. About five commands cover most basic 
+SOC work: stats, table, sort, timechart and where. 
+
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 Installed a New Modem (before setting up Splunk)
 
@@ -238,7 +254,7 @@ centrally.
 
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-Setting Up a Guest WIFI With the New Router
+Setting up a guest WIFI with the new Router
 
 My main Wi-Fi is the house itself, with my study, my server and the cameras. The guest network is the verandah. Guests get a comfy chair and the internet,
 but the door into my house stays shut and Mutley sleeps across the doorway. Sandy the everyday user sits happily on the verandah scrolling her phone.
@@ -247,12 +263,13 @@ Alan, of course, tries to climb through the window into the study and ends up wi
 The technical point: a guest network is a separate SSID with client isolation, so guest devices get internet access but can't reach devices on your main LAN.
 This is perfect security for my wifi. Alan doesn't understand how to use his phone and has a history of downloading dodgy apps. 
 
-I was unsure if this new modem had the ability to setup a guest wifi, when I checked in the settings that it had this capability I was wrapped. Guests can't cause damage to my main internet connection, 
+I was unsure if this new modem had the ability to setup a guest wifi, when I checked in the settings that it had this capability -  I was wrapped. Guests can't cause damage to my main
+internet connection. 
 I have peace of mind knowing other people can't mess around effecting my devices through the WIFI (also means I don't need to get a new modem just yet).
 Guests get their own 192.168.x.x network, and I tested that they can't reach the server or the router. That's evidence that the guest wifi I setup is completely isolated from my main wifi. 
 
-My Analoby: Miss Silky built the verandah, then tried every door and window from outside. Alan climbed through his own window to steal snacks and found it bricked up. Mutley, lying behind the bricks, 
-didn't even open an eye.
+My Analogy: Miss Silky built the verandah, then tried every door and window from outside. Alan climbed through his own window to steal snacks and found it bricked up. Mutley, lying 
+behind the bricks, didn't even open an eye.
 
 For my home network this is a security hardening of my own internet setup with documentation: guest and IoT-style devices segmented from the lab and personal network, with isolation tested rather than assumed.
 
@@ -359,9 +376,8 @@ The original address only lives in the NAT device's memory and is gone once the 
 Why that's a problem:
 Every device behind that NAT looks identical in the logs. If an incident happens, you can't tell which machine made the request — and you can't go back and find out later,
 because the mapping was never saved.
+
 Simple fix: Use bridged networking so each VM has its own real IP on LabNet.
-
-
 
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
