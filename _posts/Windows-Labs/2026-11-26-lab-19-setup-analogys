@@ -308,13 +308,11 @@ just come back as a fake florist.
 
 The technical point: default deny blocks everything not explicitly allowed, including threats nobody has seen before.
 
-
 implicit deny: an allow list stops the threats you haven't thought of, while a deny list only stops the ones you already know about. Attackers only need to find one gap you forgot to block. 
 This ties straight back to Security+ 2.5 (allow vs deny lists).
 
 Analogy: Mutley's rulebook says "Nobody gets in unless their name is on the list." Alan the Fool turns up in a fake moustache claiming to be a plumber. Mutley doesn't need a rule about fake plumbers. Alan isn't on the list, so Mutley bites him. Under "default allow", Miss Silky would have needed a rule saying "no fake plumbers", plus "no fake chimney sweeps", "no fake bakers"... and Alan would just come back as a fake florist.
 The technical point: default deny blocks everything not explicitly allowed, including threats nobody has seen before.
-
 
 Splunk showed no firewall blocks, even though the attempts had happened. The cause was that ufw.log was never added as a monitor.
 
@@ -332,7 +330,10 @@ What an analyst might wrongly conclude:
 In a breach investigation: "The attacker didn't trigger any firewall blocks" → a false exculpatory finding that could send the investigation down the wrong path.
 The deeper problem is that absence of data is indistinguishable from absence of events unless you have an explicit check for data presence.
 
-What to check or set up:
+Check Your Event Health in Splunk  - What to check or set up:
+
+Log source health monitoring: Keep a list of every source you expect to see, plus a baseline (roughly how many events a day each one normally sends). 
+An alert fires if a source goes quiet for longer than it should.
 
 Zero-event alert per source. In Splunk, create a saved search per critical input (e.g., index=main host=splunk01 source=*ufw.log*) that runs every 15 min and fires if the result count is 0. 
 A healthy ufw.log produces at least a few lines per day (connection attempts, rule changes). Silence for a threshold period = alert. Data integrity / input health monitoring. Splunk's Monitoring
@@ -347,6 +348,29 @@ The single highest-value control is alert on silence, not just on events. It tur
 Analogy: Mutley barks at every intruder, but Miss Silky's hearing aid battery has gone flat. The castle is silent, so she writes "No intruders this month" in the royal report.
 Meanwhile Alan the Fool has let three burglars in through the kitchen. So every morning Miss Silky claps once to check she can hear Mutley bark back.
 The technical point: monitor your log sources as well as your logs, because a silent source creates false negatives.
+
+Splunk web access log showed my browser connections coming from 10.0.x.x, not from the host laptops real address because of the LabNet port forwarding.
+
+Why does NAT/port forwarding hide the real source, and why could that cause trouble for an analyst investigating an incident?
+
+NAT rewrites the source IP in the packet before it reaches the destination. So Splunk's log records the NAT gateway's IP (10.0.2.1), not your laptop's real IP. The original address only lives in the NAT device's memory and is gone once the connection ends.
+
+
+
+
+
+
+Why that's a problem:
+
+Every device behind that NAT looks identical in the logs. If an incident happens, you can't tell which machine made the request — and you can't go back and find out later, because the mapping was never saved.
+
+
+
+
+
+Simple fix for your lab: Use bridged networking so each VM has its own real IP on LabNet.
+
+
 
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
