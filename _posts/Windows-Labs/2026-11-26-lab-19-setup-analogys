@@ -68,13 +68,65 @@ What it does: counts how many lines of the CPU's information mention AVX.
 Check: a number above 0 (often 2 or 4, one per core) means AVX is there. It came back 0 so we have a slightly huge problem
 
 A 0 means this laptop's CPU has no AVX, so current Splunk can't run properly on it. It's annoying, but this is exactly why we checked before installing. Alan wires the control room first and loses his
-eyebrows. Miss Silky inspects the wiring, finds kettle cord, and changes the plan before anything blows up. "Checked the vendor's hardware requirements before deploying, found a blocker, re-planned" 
-also reads really well in a write-up.
+eyebrows. Miss Silky inspects the wiring, finds kettle cord, and changes the plan before anything blows up. "Checked the vendor's hardware requirements before deploying, found a blocker, re-planned"
 
-What it means: Splunk's KV store needs AVX. On this CPU it would crash with an "illegal instruction" error. Splunk might still half-run, but that's an unsupported setup and not one I'd build my lab on.
+Check of avx - Unexpected Command Responce 
+
+After Slunk Installed I ran this command on the VM.
+
+grep -c avx /proc/cpuinfo
+
+The grep command came back as 0 unexpected I didn't expect this I was expecting a return of maybe 2.  The Laptop's processor (a 10th-gen Core i7) definitely has AVX, so the hardware is fine. 
+Something on Windows is hiding AVX from the VM. When I checked in VirtualBox it had a green turtle on the bottom.
+
+The most likely cause: Windows has its own hypervisor (Hyper-V) running in the background. Features like Memory Integrity (Core Isolation), WSL or Virtual Machine Platform switch it on.
+When it's on, VirtualBox can't reach the CPU directly. It has to run on top of Hyper-V instead, and in that mode the VM often doesn't get AVX.
+
+The analogy: VirtualBox used to walk straight into the CPU's workshop. Now a second bouncer, Hyper-V, stands at the door. He searches everyone and confiscates the fancy power tools (AVX),
+so the VM only gets a screwdriver. Alan the Fool once argued with a bouncer like that and left with his toolbelt stapled to his forehead.
+
+The technical point: when Windows' hypervisor is active, VirtualBox runs in "native API" (NEM) mode on top of Hyper-V, and AVX/AVX2 are often does not passed through to the guest.
+Memory Integrity (Core Isolation) was quietly loading the Windows hypervisor, which blocked VirtualBox from passing AVX to the guest.
+
+Here's how it goes:
+
+Memory Integrity is a Virtualization-Based Security (VBS) feature.  When it's on, it forces the Windows hypervisor (Hyper-V) to start at boot, even if the "Hyper-V" checkbox in Windows 
+Features is unchecked. Once the Windows hypervisor owns the CPU's VT-x/AMD-V extensions, VirtualBox can no longer run natively. It falls back to a slower NEM (Nested Emulation Mode)
+on top of the Windows hypervisor — that's what the green turtle icon indicates. 
+
+In NEM mode, VirtualBox does not expose AVX/AVX2 (x86-64-v3) instructions to the guest.  You can confirm this in the VM's vbox.log, which will show a line like:
+AVX2 - Advanced Vector Extensions 2 = 0 meaning the host supports it but it's not passed to the guest. 
+So inside Ubuntu guest, grep avx /proc/cpuinfo returned nothing, and Splunk 9.4+ (whose new KV store uses MongoDB, which requires AVX) couldn't find the flag it needs. 
+
+The Solution and also a trade off 
+
+By turning off Memory Integrity and the Windows hypervisor, VirtualBox regained direct access to VT-x, ran natively (turtle gone), and the full host CPU feature set — including AVX — became visible in the guest.
+
+the green turtle is what you will get when Windows' hypervisor is ON. After you switched it off, VirtualBox got the CPU's virtualisation hardware (VT-x) to itself. That's the V chip icon, and it's when AVX
+appeared. 
+
+The turtle means slow and no AVX, V chip means direct and AVX visible.
+
+Memory Integrity (HVCI) uses the hypervisor to check every kernel driver before Windows lets it load. Malicious or known-vulnerable drivers get blocked. That's how it stops rootkits and "bring your
+own vulnerable driver" attacks, where ransomware gangs load a buggy signed driver to kill antivirus.
+VBS also powers Credential Guard, which locks login secrets away from LSASS. Tools like Mimikatz can't scrape hashes for pass-the-hash attacks, that is the Kerberos vs NTLM work showed in Lab 17.
+
+Analogy: Mutley normally sits in a sealed glass booth below the castle floor, sniffing every new guard (driver) before they're allowed into the throne room (the kernel). To fit Miss Silky's new watchtower 
+in, she let Mutley out of the booth. Now guards walk straight into the throne room without being sniffed. Alan the Fool immediately hires one called "TotallyLegitDriver.sys", who unplugs the castle 
+alarm and starts eating the crown jewels.
+The technical point: turning off Memory Integrity and VBS removes the hypervisor-enforced kernel driver checks and Credential Guard. That makes kernel-level malware and credential theft easier.
+
+This was a trade-off that I made knowing but I had the BitLocker key saved just in case.
+
+Note: Disabling Memory Integrity trades away a kernel-protection security feature. If you later re-enable it (or a Windows update does), the turtle and missing AVX will return. 
+
+What it means for my old Laptop: Splunk's KV store needs AVX. On this CPU it would crash with an "illegal instruction" error. Splunk might still half-run, but that's an unsupported setup and not 
+one I'd build my lab on.
 
 The good news is the laptop isn't wasted. It's already hardened, so it can become a Linux log source. A universal forwarder on it would send its SSH and auth logs to Splunk. Forwarders don't run the KV store,
 so they don't need AVX. That gives Windows and Linux logs to hunt through, which gives a better variety in my SOC portfolio than Windows alone.
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 Lab 19 Part C: Setup Splunk on VM
 
@@ -132,24 +184,9 @@ These fingerprints show again when you SSH in for the first time.
 
 If this ever happens just click inside the VM window and press Enter once for a fresh splunk01 login: line appears at the bottom.
 
+------------------------------------------------------------------------------------------
 
-Check of avx - Unexpected Command Responce 
-
-After Slunk Installed I ran this command on the VM.
-
-grep -c avx /proc/cpuinfo
-
-The grep command came back as 0 unexpected I didn't expect this I was expecting a return of maybe 2.  The Laptop's processor (a 10th-gen Core i7) definitely has AVX, so the hardware is fine. 
-Something on Windows is hiding AVX from the VM.
-
-The most likely cause: Windows has its own hypervisor (Hyper-V) running in the background. Features like Memory Integrity (Core Isolation), WSL or Virtual Machine Platform switch it on.
-When it's on, VirtualBox can't reach the CPU directly. It has to run on top of Hyper-V instead, and in that mode the VM often doesn't get AVX.
-
-The analogy: VirtualBox used to walk straight into the CPU's workshop. Now a second bouncer, Hyper-V, stands at the door. He searches everyone and confiscates the fancy power tools (AVX),
-so the VM only gets a screwdriver. Alan the Fool once argued with a bouncer like that and left with his toolbelt stapled to his forehead.
-
-The technical point: when Windows' hypervisor is active, VirtualBox runs in "native API" (NEM) mode on top of Hyper-V, and AVX/AVX2 are often not passed through to the guest.
-
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 Lab 19 Part 4 Hardening Splunk01 VM  
 
 Next Step was to Harden Splunk01 VM - The HP Laptop can't reach a VM on LabNet directly, so I need to open a door on the Hp laptop that leads through to Splunk01. 
@@ -159,6 +196,7 @@ to the kennel's door 22. Anyone knocking on 2222 gets passed through to the kenn
 the wall out of frustration. Wrong door means no rope.
 
 Technical point: a port-forwarding rule sends traffic arriving at a port on the Omen (127.0.x.x:2222) to a port on the VM (10.0.x.x:22).
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 Lab 19 Part 5 Installing Splunk 
 
@@ -220,7 +258,97 @@ For my home network this is a security hardening of my own internet setup with d
 
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+Lab 19 Questions and Answers
 
+When I installed Splunk, it ran as its own splunk user, not as root. Later, Splunk couldn't read /var/log/auth.log until running sudo usermod -aG adm splunk.
+
+Why run Splunk as a separate splunk user instead of root? What security principle is that?
+Why add splunk to the adm group, rather than making it an admin or giving it full sudo rights?
+
+Why a dedicated splunk user instead of root:
+The principle is least privilege (a core pillar of defense in depth). If the Splunk process is ever compromised — through a web UI vulnerability, a malicious event payload, a plugin exploit,
+etc. — the attacker inherits only the splunk user's permissions, not root. Running as root means any RCE in splunkd is immediately a full system compromise.
+Splunk's own documentation explicitly recommends a non-root service account, and from Splunk 10.2+ it no longer runs as root by default. 
+
+Why adm group instead of admin/sudo:
+
+On Ubuntu/Debian, the adm group exists for exactly one purpose: read-only access to log files in /var/log.  Files like /var/log/auth.log are owned root:adm with mode 640 — group-readable, no write,
+no execute. Adding splunk to adm grants the minimum privilege needed to ingest those logs: it can read them, but cannot modify system config, install packages, write to arbitrary files, or escalate.
+
+Adding the splunk user to sudo (or the legacy admin group) would grant full root-equivalent access — write to any file, run any command, modify the kernel, etc.
+That's orders of magnitude more privilege than "read a few log files," and it directly defeats the purpose of running Splunk as a non-root user in the first place.
+
+In short: adm is the narrowest scoped grant that solves the problem. It's the Unix equivalent of a read-only database role — you get the specific capability you need and nothing more.
+
+What adm actually gives: on Ubuntu, files like auth.log and ufw.log are owned by root, and the adm group gets read-only access. Splunk can read the logs but can't change or delete them.
+That protects log integrity, which matters because attackers love to wipe their tracks.
+The leftover risk: logs can hold sensitive details like usernames, IPs and commands, so a compromised Splunk could still read them. That's why Splunk itself gets patched and hardened.
+Splunk has had real remote-code-execution vulnerabilities, which is exactly why you never want it running as root.
+
+Analogy: Mutley's assistant, the filing clerk, gets a library card for the castle archives. He can read every logbook, but he can't tear out pages, and he doesn't get the king's keys.
+When Alan the Fool bribes the clerk, Alan can only read the logbooks. He can't burn them or open the treasury.
+
+The technical point: a dedicated service account with read-only group access limits both what an attacker can do and what they can tamper with.
+
+Mutley's rulebook (ufw)
+
+The ufw status verbose showed:
+
+Default: deny (incoming)
+22/tcp ALLOW IN 10.0.2.0/24
+8000/tcp ALLOW IN 10.0.2.0/24
+
+DC01 is on LabNet (10.0.x.250), yet the 3398 port connection was blocked. 
+
+Why was DC01 blocked, even though it's inside the allowed network? And why is "default deny, then allow only what's needed" safer than "default allow, then block the bad stuff"?
+
+Analogy: Mutley's rulebook says "Nobody gets in unless their name is on the list." Alan the Fool turns up in a fake moustache claiming to be a plumber. Mutley doesn't need a rule about fake plumbers. 
+Alan isn't on the list, so Mutley bites him. Under "default allow", Miss Silky would have needed a rule saying "no fake plumbers", plus "no fake chimney sweeps", "no fake bakers"... and Alan would 
+just come back as a fake florist.
+
+The technical point: default deny blocks everything not explicitly allowed, including threats nobody has seen before.
+
+
+implicit deny: an allow list stops the threats you haven't thought of, while a deny list only stops the ones you already know about. Attackers only need to find one gap you forgot to block. 
+This ties straight back to Security+ 2.5 (allow vs deny lists).
+
+Analogy: Mutley's rulebook says "Nobody gets in unless their name is on the list." Alan the Fool turns up in a fake moustache claiming to be a plumber. Mutley doesn't need a rule about fake plumbers. Alan isn't on the list, so Mutley bites him. Under "default allow", Miss Silky would have needed a rule saying "no fake plumbers", plus "no fake chimney sweeps", "no fake bakers"... and Alan would just come back as a fake florist.
+The technical point: default deny blocks everything not explicitly allowed, including threats nobody has seen before.
+
+
+Splunk showed no firewall blocks, even though the attempts had happened. The cause was that ufw.log was never added as a monitor.
+
+Why is this situation dangerous? What might an analyst wrongly conclude?
+What would you check, or set up, so that a missing log source gets noticed quickly rather than weeks later?
+
+The analyst sees "zero firewall block events" and the natural reading is "no one is trying to get in." The real situation is the opposite: the sensor is blind.
+A missing log source creates a false negative — the most dangerous kind, because it actively reassures you while the gap is open.
+
+What an analyst might wrongly conclude:
+
+"No brute-force or scanning activity on this host" → actually, they just can't see it.
+"The firewall is functioning correctly" → they can't confirm or deny this.
+"The network segment is quiet / low-risk" → this could feed into a risk assessment, a compliance report, or a SOC shift handover as a fact.
+In a breach investigation: "The attacker didn't trigger any firewall blocks" → a false exculpatory finding that could send the investigation down the wrong path.
+The deeper problem is that absence of data is indistinguishable from absence of events unless you have an explicit check for data presence.
+
+What to check or set up:
+
+Zero-event alert per source. In Splunk, create a saved search per critical input (e.g., index=main host=splunk01 source=*ufw.log*) that runs every 15 min and fires if the result count is 0. 
+A healthy ufw.log produces at least a few lines per day (connection attempts, rule changes). Silence for a threshold period = alert. Data integrity / input health monitoring. Splunk's Monitoring
+Console (built-in app) has a "Data Quality" and "Input Status" page that flags inputs with no recent data. Enable it and alert on "stale" inputs. For a single instance, the splunk list inputs 
+command or the /_app/monitoring-console/data/inputs API endpoint can feed a periodic health check.
+Expected-source inventory. Maintain a short list of log sources that should be flowing (auth.log, ufw.log, syslog, etc.) and reconcile it against what Splunk is actually ingesting. 
+This is the equivalent of a "seatbelt light" — a one-time setup that catches the gap the moment it appears. Log source onboarding checklist. When a new log type becomes relevant
+(or a new host joins the lab), make "add as Splunk monitor + verify events are flowing" a mandatory step, not an afterthought. The gap hit was a process failure, not a tooling
+failure — the monitor was never added.
+The single highest-value control is alert on silence, not just on events. It turns notice in weeks into seeing it in 15 minutes.
+
+Analogy: Mutley barks at every intruder, but Miss Silky's hearing aid battery has gone flat. The castle is silent, so she writes "No intruders this month" in the royal report.
+Meanwhile Alan the Fool has let three burglars in through the kitchen. So every morning Miss Silky claps once to check she can hear Mutley bark back.
+The technical point: monitor your log sources as well as your logs, because a silent source creates false negatives.
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
 
