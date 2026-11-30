@@ -379,6 +379,36 @@ because the mapping was never saved.
 
 Simple fix: Use bridged networking so each VM has its own real IP on LabNet.
 
+The sudo failure 
+
+Doing a Splunk search for "authentication failure" found a failed sudo attempt by the user mutley on Splunk. You knew it was your own typo. But what if it wasn't.
+If a SOC analyst saw this event turns up on the screen. 
+What would a SOC analyst check next in Splunk to decide whether it's harmless or suspicious? 
+What would make you escalate it instead of closing it as a user typo?
+
+A few things shift when mutley is a sudo (privileged) account rather than a regular user:
+
+The prize is bigger. A successful sudo = root. An attacker who's already authenticated as mutley and is now guessing the sudo password is one keystroke away from full system control. 
+That makes even a single failed sudo on a privileged account worth a closer look, because the intent is so specific. Fewer legitimate users. You might have 50 regular accounts
+but only 2–3 with sudo. A typo from a regular user gets lost in the noise; a typo from one of your two admins is immediately conspicuous because there are so few of them and you know 
+exactly who they are. Lower threshold to escalate. With a regular account, you might tolerate 2–3 failures before getting curious. With a sudo account, one unexplained failure
+from an unexpected source IP or at an odd hour is enough to pull the session apart, because the blast radius of a success is the whole box.
+Lateral movement risk. If mutley has sudo on splunk and on other hosts (DC01, jump hosts, etc.), a compromise here is a pivot point. You'd check whether the same account
+is showing auth failures elsewhere in the same window.
+Monitoring should be tighter. Privileged accounts deserve a dedicated alert (e.g., "any failed sudo by a member of the sudo group") with a lower threshold than generic
+auth-failure alerts. If you're only catching this via a broad "authentication failure" search, that's a gap — you should have a specific rule that fires on privileged-account sudo failures regardless of volume.
+The account's privilege level changes both the threshold for concern and the urgency of response.
+
+A sudo failure is different, because the person is already logged in. They're trying to become root, so the question shifts from "who's getting in?" to "who's trying to get more power?"
+That's possible privilege escalation. 
+
+What command they tried. auth.log records it even on a failure (COMMAND= in the sudo line). Typing sudo apt update wrong is a typo. Typing sudo cat /etc/shadow or 
+sudo nano /etc/sudoers wrong is something to look into.
+How they got in. Find their sshd "Accepted" line just before. It shows the source IP and whether they used a key or a password. You turned password login off in Part B,
+so a password logon would be a red flag in itself. Did sudo succeed afterwards, and what came next? The escalate signs are new users created, sudoers edited, ufw turned off,
+or logs cleared. An attacker covering their tracks deletes exactly the logs you're reading.
+Should this user have sudo at all? On Linux that means checking local group membership (the sudo group) instead of Active Directory. Splunk isn't domain-joined.
+
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
