@@ -1,0 +1,77 @@
+Intune Fundamentals
+
+The story: Mutley goes mobile
+
+In the old days, everyone worked inside Miss Silky's castle. Mutley guarded the one gate (the domain controller), and the Queen's scrolls (GPOs) were nailed to every wall inside. 
+Then everyone started working from cafés, trains and the beach. No gate, no walls.
+
+So now Mutley follows every device around with a clipboard. Is BitLocker on? Firewall on? Updates installed? That's Intune compliance.
+
+Alan the Fool turns off BitLocker on his laptop because "it was slow". Mutley's clipboard says NON-COMPLIANT. When Alan tries to open Outlook, the bouncer at the Microsoft 365 door checks
+with Mutley first, then slams the door and takes Alan's eyebrows off with it. That's Conditional Access.
+
+The technical point: Intune checks whether each device meets your rules (compliance), and Entra ID Conditional Access uses that result to allow or block access to company apps, wherever
+the device is.
+
+What maps to what (old to new):
+
+AD DS → Entra ID: where users, groups and devices live
+Domain join → Entra join: the device trusts the cloud directory instead of DC01
+GPO → configuration profiles: push settings like BitLocker, LAPS and restrictions
+(no real old equivalent) → compliance policy + Conditional Access: "prove you're healthy before you get in"
+WSUS → update rings: control when Windows updates install
+Imaging / SCCM builds → Autopilot: a new laptop sets itself up out of the box
+
+Practitioner angle: GPO only reaches devices that can talk to a domain controller. Intune reaches any device with internet access. Most organisations
+now have people working remotely.
+
+Questions and Answers
+Q1 what's the difference between a configuration profile and a compliance policy?
+A configuration profile pushes settings to a device; a compliance policy checks whether those settings are in place and reports pass/fail. One acts, the other measures. 
+They work together: the configuration profile enforces the desired state, and the compliance policy verifies it's actually in place. If the config profile fails to apply
+(e.g., BitLocker silently turns off), the compliance policy detects it and triggers the non-compliance response (block via Conditional Access, email the user, etc.). ⁠
+
+Configuration pushes the settings, and compliance runs the checklist and reports pass or fail. Alan switching BitLocker off is where the compliance policy catches.
+hey're two separate checks that don't talk to each other. Compliance only looks at its own checklist, so if the device passes that checklist, it's compliant. It doesn't care what the configuration profile asked for.
+
+Story: the castle rule (configuration) says every visitor's ticket must be stamped in purple ink and signed by the Queen.
+But Mutley's clipboard (compliance) only says "has a ticket? ✔". Alan turns up with a crumpled ticket, no stamp and no signature. Mutley checks his clipboard, sees a ticket, 
+and waves him through. The rule was strict, but the check was lazy.
+
+Real example:
+
+Configuration profile: minimum password length 14
+Compliance policy: minimum password length 8
+If the 14 setting fails to apply, the device has an 8-character password and still shows as compliant. The failure only shows up in the configuration profile's report, as an error or
+conflict, and Conditional Access never sees it.
+
+The technical point: compliance only checks what's on its own list, so anything critical you enforce in configuration should also be checked in compliance. Otherwise a failed setting
+goes unnoticed and the device still gets access.
+
+Two extra points worth knowing:
+
+Compliance doesn't fix anything. It marks the evidence non-compliant and can email the user, then after a grace period you set, Conditional Access blocks access. 
+Configuration is what actually turns BitLocker back on. BitLocker compliance gotcha: the BitLocker check uses Windows Device Health Attestation, which only updates after a restart.
+So a device can look compliant or non-compliant for a while after BitLocker changes. That's a classic "why is Intune wrong?" help desk ticket, so we'll see it in the lab.
+
+GRC angle: a mismatch between what configuration enforces and what compliance checks is a real audit finding, something like "control implemented but not monitored". 
+It's exactly the kind of gap you'd write up for a client.
+
+Q2: Alan's laptop is now marked non-compliant. Which one actually stops him opening Outlook: Intune or Conditional Access? And what does each one do in that moment?
+⁠
+Conditional Access is what actually stops him. ⁠ Intune alone blocks nothing — it's a label, not a gate. ⁠
+
+Here's the sequence in that moment:
+
+Intune evaluates Alan's device against the compliance policy (BitLocker, OS version, Defender, etc.), decides non-compliant, and writes isCompliant = false to the device object in
+Microsoft Entra ID. That's the full extent of its action. No sign-in is affected yet.
+Conditional Access (a policy in Entra ID) is what enforces. ⁠ When Outlook's authentication token expires and the app tries to renew it, 
+CA reads that isCompliant flag from the Entra device object, sees false, and — because the policy's grant control is set to Require device to be marked as compliant — refuses
+to issue a new token. ⁠ Alan gets an AADSTS53000 error and can't open mail.
+
+In short: Intune judges, Conditional Access enforces. Without a CA policy with the compliant-device grant control, Alan's non-compliant status is purely informational and he'd 
+keep using Outlook indefinitely.
+
+
+
+⁠
