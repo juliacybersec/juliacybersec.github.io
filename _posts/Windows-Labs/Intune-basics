@@ -86,6 +86,18 @@ For learning purposes Entra-joining the VM straight to the cloud tenant is simpl
 if you're explicitly studying the hybrid model.
 
 One practical note: The VM is running Windows 11 Pro or Enterprise (Home can't do Entra join or MDM enrollment), and if you want to test Autopilot, 
-enable Secure Boot + a virtual TPM (Gen 2 VM) in the hypervisor settings. ⁠
+enable Secure Boot + a virtual TPM (Gen 2 VM) in the hypervisor settings. 
+
+Mutley version: Mutley (Entra ID) checks your ticket and your face at the gate. The Intune inspector checks your car: are the brakes working, is the rego current?
+If Alan the Fool turns up with a valid ticket but a car held together with sticky tape and no number plates, Conditional Access tells Mutley: "Ticket's fine, car's not, he 
+doesn't come in." Mutley drags Alan's car into the moat, and Alan walks home drenched.
+Technical point: Entra ID authenticates the user, Intune reports whether the device is compliant, and Conditional Access uses both to allow or block access.
+
+One more reason for my own lab: keeping this VM off my Server keeps your one Intune trial clean and simple. A lot more networks are now cloud-only 
+with no server in the office. Microsoft 365 Business Premium is aimed at exactly that kind of business.
+
+Quick version: Entra joined = cloud-only identity with no DC needed. Hybrid joined = joined to on-prem AD and Entra ID, synced with Entra Connect. 
+Intune manages and checks devices either way, and Conditional Access uses Intune's compliance result to decide who gets in.
+⁠
 
 ⁠
