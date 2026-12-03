@@ -73,5 +73,19 @@ In short: Intune judges, Conditional Access enforces. Without a CA policy with t
 keep using Outlook indefinitely.
 
 
+Question: Why I am cloud-joining this VM to Entra ID instead of joining it to my Domain Controler? 
+
+Intune manages devices through cloud (Entra ID) identity, not through a domain controller, so connecting the VM to a DC isn't required.
+
+Entra Join (cloud-only): The VM enrolls directly into Microsoft 365 / Intune tenant over the internet. No on-prem AD, no DC, no network path to a domain controller needed. 
+⁠ This is the default path for pure-cloud Intune and is what most labs and modern deployments use.
+
+ExcFeption: Hybrid Join: This is the one scenario where you do need a reachable domain controller — the device joins on-prem AD first, then syncs to Entra ID for Intune to manage it. ⁠ 
+You'd only set this up if you're specifically practising hybrid scenarios (GPO + Intune coexistence, hybrid Autopilot, etc.).
+For learning purposes Entra-joining the VM straight to the cloud tenant is simpler — skip the whole DC, DNS, and AD sync setup. You'd only bother with a DC VM
+if you're explicitly studying the hybrid model.
+
+One practical note: The VM is running Windows 11 Pro or Enterprise (Home can't do Entra join or MDM enrollment), and if you want to test Autopilot, 
+enable Secure Boot + a virtual TPM (Gen 2 VM) in the hypervisor settings. ⁠
 
 ⁠
