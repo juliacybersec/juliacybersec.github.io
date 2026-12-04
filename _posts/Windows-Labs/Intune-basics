@@ -99,5 +99,34 @@ with no server in the office. Microsoft 365 Business Premium is aimed at exactly
 Quick version: Entra joined = cloud-only identity with no DC needed. Hybrid joined = joined to on-prem AD and Entra ID, synced with Entra Connect. 
 Intune manages and checks devices either way, and Conditional Access uses Intune's compliance result to decide who gets in.
 ⁠
+What security defaults does? one fixed set of rules for everyone: One Ring To Rule Them ALL
 
+Every user must register MFA (that's why I had to set up Authenticator)
+admins always get MFA
+old "legacy" sign-in methods that can't do MFA are blocked
+
+The catch is that it's all or nothing. You can't adjust it, exclude anyone or add rules.
+
+Why a business turns it off: Business Premium includes Conditional Access, which lets you write your own rules. For example: "require MFA, and only allow a compliant,
+Intune-managed device", "block sign-ins from overseas", or "exclude one emergency break-glass account". The two can't run at the same time, so to use Conditional Access you have 
+to turn security defaults off.
+
+The risk: if they turn it off and forget to set up Conditional Access, there's no MFA at all, and legacy sign-in is open again. One leaked or reused password is then enough to get in.
 ⁠
+Entra ID checks who you are.
+Intune configuration profiles push settings to devices.
+Intune compliance policies check device health: encrypted, patched, PIN set.
+Conditional Access (part of Entra) is the bouncer that makes the decision. It checks user, location, IP and device compliance together.
+
+So Mutley at the door is Conditional Access. Compliance is the inspector reporting back to him.
+
+Mutley version: Head office gives Mutley a standard rulebook: "ticket and face, everyone, no exceptions." That's security defaults. It works, but Miss Silky can't add her own rules.
+To write a custom rulebook (Conditional Access), she has to hand back the standard one first. The danger is the gap in between. If she hands it back and never writes the new one,
+Mutley goes home for a nap. Alan the Fool walks in with a password he wrote on a sticky note and left at the train station, and so does every stranger who found it. 
+They help themselves to the bar while Mutley snores on the couch with one ear up.
+Technical point: security defaults is a fixed MFA baseline. Organisations with Entra ID P1 (included in Business Premium) usually replace it with Conditional Access, and disabling it
+without CA policies in place leaves the tenant with no MFA.
+
+Easy version: Security defaults = Microsoft's fixed, free MFA baseline. Conditional Access = custom rules (P1), and you can't run both. Turning defaults off without CA = no MFA at all.
+
+
