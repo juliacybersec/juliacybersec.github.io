@@ -127,6 +127,32 @@ They help themselves to the bar while Mutley snores on the couch with one ear up
 Technical point: security defaults is a fixed MFA baseline. Organisations with Entra ID P1 (included in Business Premium) usually replace it with Conditional Access, and disabling it
 without CA policies in place leaves the tenant with no MFA.
 
-Easy version: Security defaults = Microsoft's fixed, free MFA baseline. Conditional Access = custom rules (P1), and you can't run both. Turning defaults off without CA = no MFA at all.
+Easy version: Security defaults = Microsoft's fixed, free MFA baseline. Conditional Access = custom rules and you can't run both. Turning defaults off without CA = no MFA at all.
+
+Up to now, Mutley has only had Sandy's name on his clipboard. Today Sandy turns up with her laptop, and Mutley snaps his remote collar (Intune) around it at the door. From now on, wherever
+that laptop goes, Mutley can see it and give it orders. Alan the Fool tries the same trick with his own laptop, but his name isn't on the "Some" list. Mutley sniffs him, growls, and
+Alan's laptop stays collarless and gets no keys to anything.
+In plain terms: only users in the MDM user scope have their devices enrolled into Intune automatically when they join the device to Entra ID.
+
+What's the difference between a device being Entra registered and Entra joined, and which one would you use for a staff member's personal phone?
+
+Entra Joined is for organization-owned devices (Windows 10/11, macOS) where the user signs in to the OS with their work account — the org has full Intune management over the device. 
+Entra Registered (a.k.a. Workplace joined) is for personal/BYOD devices: the user keeps their own local or personal sign-in and simply adds a work account at the app level, 
+giving the device a lightweight identity in Entra ID for SSO and Conditional Access signals. 
+
+For a staff member's personal phone, use Entra registered.  iPhones and Android phones can only be registered — joining is not supported on mobile platforms.  The user signs in via 
+Company Portal or Microsoft Authenticator, which registers the device.  You can then protect work data with app protection policies (MAM) or, if the user consents, optionally enrol 
+the device in Intune for compliance checks (e.g., PIN required, no root/jailbreak). 
+
+Entra joined: the device's identity belongs to the company. You sign into Windows itself with your work account (like Sandy just did). Intune fully manages it (MDM), and IT can wipe the whole device.
+Entra registered: the person keeps their own personal account, and the work account is just added alongside it. The company usually manages only the work apps and data, using app protection policies (MAM), not the whole phone. If the person leaves, IT does a selective wipe: Outlook and Teams data disappear, and the holiday photos stay.
+
+🐶 Analogy: On Sandy's company laptop, Mutley owns the whole kennel. If she leaves, he flattens it. On Alan the Fool's personal phone, Mutley only guards the work handbag sitting inside.
+When Alan gets sacked for clicking yet another phishing link, Mutley snatches the handbag and trots off. Alan's phone and his 4,000 blurry selfies stay exactly where they are.
+In plain terms: joined means full device management, and registered means managing only the work apps and data on a personal device.
+
+The GRC angle: this is a privacy issue as well as a technical one. A company that fully manages and wipes staff members' personal phones can run into trouble under the Privacy Act
+and with staff trust. That's why app protection is the usual approach for BYOD.
+
 
 
