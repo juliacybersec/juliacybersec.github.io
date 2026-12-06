@@ -154,5 +154,49 @@ In plain terms: joined means full device management, and registered means managi
 The GRC angle: this is a privacy issue as well as a technical one. A company that fully manages and wipes staff members' personal phones can run into trouble under the Privacy Act
 and with staff trust. That's why app protection is the usual approach for BYOD.
 
+Lab 21 Plan for Intune Lab
+
+Part A: set the tenant-wide compliance setting, build a Windows compliance policy, assign it to Lab-Intune-Users and check whether Win11-Intune passes.
+Part B: Conditional Access. Turn off security defaults, put MFA back with a Conditional Access policy, then block Sandy from Microsoft 365 when her device isn't compliant.
+Will run it in Report-only mode first, then turn it On.
+Part C: fix the device so it becomes compliant again, find the result in the Entra sign-in logs.
+
+🐶 Analogy: Up to now, Mutley has only checked who you are at the door. From today he also checks the state of the laptop you're carrying. Is its belly zipped shut (BitLocker)?
+Did it walk in on clean paws (Secure Boot)? Is its guard flea collar on (Defender)? Alan the Fool turns up with his laptop's guts hanging out the side. Mutley doesn't stop him.
+He just slaps a big red UNFIT stamp on the laptop's forehead. In Part B, the bouncer at the inner door (Conditional Access) reads that stamp, pulls a lever, and Alan drops through
+Simply:   Compliance policy only reports whether a device is healthy, and it changes nothing on the device.
+          Conditional Access is what reads that report and blocks or allows access.
+
+On the VM I checked the BitLocker and it noted it was encryption in progress and protection off. 
+VM's BitLocker is still in most likely in the middle of converting (encrypting), so "Protection Off" and "Unlocked" are transient states — not a failure. 
+There is a real prerequisite to verify on a VM: Secure Boot must be enabled in the hypervisor settings, because Intune's silent BitLocker 
+encryption (the kind that runs without a user wizard) requires UEFI + Secure Boot + a TPM. ⁠
+
+What each field means ⁠
+
+Field	                      Value	                                              What it means here
+Conversion Status	          Encryption in Progress	      The drive is actively being encrypted; it will flip to Used Space Only Encrypted or Fully Encrypted when done.
+Lock Status                	Unlocked	              Normal while the OS is running — the volume is open to the logged-in session. It locks at boot, not during use.
+Protection Status          	Protection Off	        Expected during conversion — key protectors (TPM + recovery password) are only added once encryption completes.
+Identification Field	    Unknown	                  Cosmetic; common on VMs and not a problem.
+Encryption Method	(shown)	Fine as long as it matches your Intune policy (e.g. XTS-AES 128/256).
+
+What to check 
+
+Wait for the conversion to finish. Re-run manage-bde -status C: (admin prompt) until Conversion Status reads Used Space Only Encrypted or Fully Encrypted.
+⁠ Protection Status should then change to On and key protectors (TPM + Numerical Password) should appear. ⁠
+Confirm Secure Boot is genuinely on in the VM. ⁠ The Confirm-SecureBootUEFI cmdlet returning True is a good sign, but double-check:
+In the hypervisor (Hyper-V: Secure Boot under VM firmware; VMware: VM Options → Boot Options → Secure Boot; VirtualBox: System → Motherboard → Secure Boot),
+make sure Secure Boot is enabled.
+On the guest, run msinfo32 and confirm BIOS Mode: UEFI and Secure Boot State: On. ⁠
+If Confirm-SecureBootUEFI returns False or Cmdlet not supported on this platform, silent encryption will not complete automatically — need to enable 
+it at the hypervisor level or fall back to the BitLocker wizard. ⁠
+Confirm the TPM is present and initialized. ⁠ In tpm.msc, the TPM should be "Ready for use." On a VM, this means the hypervisor's virtual TPM (vTPM)
+is attached and enabled. If TPM is enabled but not initialized, run Initialize-Tpm (admin PowerShell) and restart — this is a common cause of
+"protection stays off" on VMs. ⁠
+Force an Intune sync (Settings → Accounts → Access work or school → your account → Info → Sync) so the encryption report in the Intune admin center 
+(Devices → Monitor → Encryption report) reflects the final state. ⁠
+If, after the conversion completes, Protection Status is still Off with no key protectors, the usual fix on a VM is to decrypt (manage-bde -off C:),
+confirm Secure Boot + vTPM are correct, reboot, and let the Intune policy re-trigger encryption so the protectors get attached properly.
 
 
