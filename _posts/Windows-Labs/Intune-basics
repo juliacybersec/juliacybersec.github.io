@@ -199,4 +199,13 @@ Force an Intune sync (Settings → Accounts → Access work or school → your a
 If, after the conversion completes, Protection Status is still Off with no key protectors, the usual fix on a VM is to decrypt (manage-bde -off C:),
 confirm Secure Boot + vTPM are correct, reboot, and let the Intune policy re-trigger encryption so the protectors get attached properly.
 
+ Microsoft Intune Lab After setting up compliance policy
+
+Mutley got his new rulebook: "No UNFIT stamp, no entry." But he's on probation (Report-only). He only writes down who he would have bitten, and he lets everyone through. 
+Today Miss Silky reads his notebook, checks he isn't about to bite the wrong people, then takes the muzzle off. Alan the Fool rocks up on his own unmanaged laptop with
+Sandy's password scribbled on his arm. The password works, but Mutley sniffs the laptop, finds no collar, and Alan gets catapulted backwards through the front window into the hedge. 
+Sandy walks in on her collared, compliant laptop without a scratch.
+Simple terms: Report-only mode logs what a Conditional Access policy would do without enforcing it. When it's On, a correct password alone isn't enough, because the device also
+has to be marked compliant.
+
 
