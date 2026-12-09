@@ -208,4 +208,27 @@ Sandy walks in on her collared, compliant laptop without a scratch.
 Simple terms: Report-only mode logs what a Conditional Access policy would do without enforcing it. When it's On, a correct password alone isn't enough, because the device also
 has to be marked compliant.
 
+Lab 21 Compliance and Configuration Policy
+
+In this lab I checked a login for Sandy that had failed due to not being setup or registered. When Sandy was logged in someone turned the firewall off, so next time Sandy logged in the
+computer came back as non compliant. 
+The compliance policy only marks the device; the Conditional Access grant control does the blocking. Intune is the inspector who writes "FAIL" on the sticker.
+Mutley at the door is the one who bites.
+
+One is unmanaged or not registered, the other is managed but the configuration on the machine was changed and therefore it is non-compliant. 
+1. The difference: the Device info tab on the Failure row.
+
+Home PC: no join type, no device ID, Managed: No, Compliant: No. The device is a stranger.
+Work laptop: Microsoft Entra joined, Managed: Yes, Compliant: No, with the device name shown. Check by a jump to Intune, open Device compliance, and the failing row tells you why (Firewall).
+
+2. The fix for the home PC is not "enrol it". It's a personal machine, so the default answer is "use your work device." If the business genuinely needs home access, that's an exception or
+policy request (for example, browser-only access with app protection), decided by the risk owner. Enrolling personal PCs into corporate management just to get past the block and is a 
+decision that made higher up not at a technical support to make on its own.
+
+3. The work laptop's problem isn't "in the configuration". It's a compliance failure. The fix is to restore the setting (firewall back on), sync, wait for Intune to re-check, and then
+have the user retry. The Level 2 follow-up question is: how did the firewall get turned off? The prevention is a configuration profile that enforces the firewall, so users can't switch
+it off. That ties back to config-vs-compliance I mentioned earlier.
+
+🐶 Mutley's two refusals: Alan's mate turns up in a car with no sticker at all. "Not one of ours, go home." Sandy turns up in a company car with an expired sticker.
+"Yours, but get it fixed at the inspection station, then come back." Same bite, different paperwork.
 
