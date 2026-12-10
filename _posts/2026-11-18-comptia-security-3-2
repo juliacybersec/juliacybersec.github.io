@@ -918,12 +918,12 @@ But he's doing it all.
 This is the modern enterprise standard.  It does everything a stateful firewall does, PLUS:
 
 Capability	What it means
-Deep Packet Inspection (DPI)	Opens every packet. Reads the payload, not just the header. 
-Application awareness	Can identify what app is being used regardless of port.  "That's Zoom traffic" even if it's going over port 443.
-User identity	Knows who is sending the traffic (integrates with AD). Can say "allow Dave to use Zoom but not Steve."
-Integrated IPS	Has intrusion prevention built in. 
-TLS/SSL inspection	Can decrypt encrypted traffic, inspect it, re-encrypt it.
-Threat intelligence	Feeds from external threat feeds. Knows which IPs are bad right now.
+Deep Packet Inspection (DPI)	      Opens every packet. Reads the payload, not just the header. 
+Application awareness	              Can identify what app is being used regardless of port.  "That's Zoom traffic" even if it's going over port 443.
+User identity	                      Knows who is sending the traffic (integrates with AD). Can say "allow Dave to use Zoom but not Steve."
+Integrated IPS	                    Has intrusion prevention built in. 
+TLS/SSL inspection                 	Can decrypt encrypted traffic, inspect it, re-encrypt it.
+Threat intelligence	                Feeds from external threat feeds. Knows which IPs are bad right now.
 
 The killer feature: It can say "allow Microsoft SQL Server traffic but block it if it's coming from an untrusted IP" or "let people view YouTube but not upload videos" — all on the same port (443). A Layer 4 firewall can't do that. It just sees "port 443, allow."
 
@@ -932,33 +932,36 @@ Also called:
 Application layer gateway
 Stateful multi-layer inspection device
 Deep packet inspection firewall
+
 Layer 7 firewall
-In your story: Mutley opens your bag, reads your lunch, reads your phone, checks your face against a database, AND still guards the door. He's not tired anymore.
-He's got a team of dogs behind him. 
+Mutley opens your bag, reads your lunch, reads your phone, checks your face against a database, AND still guards the door. He's not tired anymore.
+He's got a team of other dogs behind him all helping out. 
 
 5. WAF — Web Application Firewall — "The Website Dog"
 This is not a normal firewall. It doesn't guard the network. It guards one specific web application.
 
 Sits in front of a web server (usually behind the NGFW)
 Only looks at HTTP/HTTPS traffic
-Inspects the input that users type into the web app
-Blocks: SQL injection, XSS (cross-site scripting), command injection, CSRF, buffer overflows
-Works by checking if the input matches expected patterns. If someone types '; DROP TABLE users; -- into a login form, the WAF goes "that's not a username, that's a SQL
+Inspects:   the input that users type into the web app
+Blocks:     SQL injection, XSS (cross-site scripting), command injection, CSRF, buffer overflows
+Works:       by checking if the input matches expected patterns.
+If someone types '; DROP TABLE users; -- into a login form, the WAF goes "that's not a username, that's a SQL
 command. BITE."
 Key exam fact: WAF is a PCI DSS requirement. If you accept credit card payments online, you need a WAF.
 
-The gory part for memory: Allen types "I'm a nice guy" into the login box. WAF says "okay, that's a normal name." Allen types admin' OR '1'='1 into the login box. 
-WAF says "that's not a name, that's a SQL injection. Mutley, BITE HIS HAND OFF." Allen is on the floor.
+The gory part for memory: Alan types "I'm a nice guy" into the login box. WAF says "okay, that's a normal name." Alan types admin' OR '1'='1 into the login box. 
+WAF says "that's not a name, that's a SQL injection. Mutley, BITE HIS HAND OFF." Alan is on the floor.
 
+(If you dont know when you see '1'='1 it will always equal true you will see hackes have used this is web forms or SQL injections)
 In your story: this dog doesn't guard the building. This dog guards one window. The window where people type stuff. If what you type is weird, it bites.
 
 Quick Comparison Table (for the exam)
-Type	OSI Layer	What it sees	Stateful?	App-aware?	Use case
-Stateless / packet filter	3–4	IP, port, protocol only	No	No	Fast basic filtering, router ACLs
-Stateful	3–4	IP, port, protocol + connection state	Yes	No	Baseline perimeter (most firewalls)
-UTM	3–4	Same as stateful + signature scanning	Yes	No	Small business all-in-one
-NGFW	3–7	Everything + payload + app + user	Yes	Yes	Enterprise perimeter
-WAF	7 (HTTP/S only)	Web input/requests	Yes	Yes (web only)	Protecting a specific web app
+Type	                  OSI Layer	                   What it sees	                Stateful?	                    App-aware?	                    Use case
+Stateless/ packet filter	3–4	      IP, port, protocol only	No	                                                No	                  Fast basic filtering, router ACLs
+Stateful	                3–4	      IP, port, protocol + connection state	          Yes                        	No	                  Baseline perimeter (most firewalls)
+UTM                      	3–4	      Same as stateful + signature scanning          	Yes                        	No	                  Small business all-in-one
+NGFW                    	3–7      	Everything + payload + app + user      	        Yes                         Yes                    Enterprise perimeter
+WAF                      	7         (HTTP/S only)	Web input/requests	               Yes		                   Yes (web only)          Protecting a specific web app
 
 Where They Sit (the architecture)
 Internet
@@ -971,7 +974,7 @@ Internet
     │
    [Web Server]    ← the actual app
 
-The NGFW is the bouncer at the building. The WAF is the bouncer at one specific window inside the building. 
+The NGFW is the bouncer at the building. The WAF is the bouncer at one specific window inside the building like a window such as a web form. 
 
 Questions and Answers
 
@@ -979,8 +982,10 @@ Questions and Answers
 
 
 
-===========================================================================================================================================================================
 
+
+===========================================================================================================================================================================
+Topic 6. 3.2 Secure Communicaion
 
 
 
