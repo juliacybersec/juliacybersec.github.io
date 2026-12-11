@@ -232,3 +232,74 @@ it off. That ties back to config-vs-compliance I mentioned earlier.
 🐶 Mutley's two refusals: Alan's mate turns up in a car with no sticker at all. "Not one of ours, go home." Sandy turns up in a company car with an expired sticker.
 "Yours, but get it fixed at the inspection station, then come back." Same bite, different paperwork.
 
+Firewall Changed in Intune
+
+Picture this. Alan from the finance team sends a ticket: "I need the firewall off for an hour so a supplier's invoicing app can connect to my PC. I'm a local admin, so
+I'll just switch it off myself." Then an auditor emails you separately: "How do you know the firewall is actually on across all your Windows devices?"
+
+What happens when Alan tries to switch it off himself? What would you tell him, and what's the proper way to handle his request?
+
+This is a layered scenario:
+1 what technically happens when a local admin tries to disable the firewall on a managed corporate PC, 
+2 what you tell Alan
+3 the proper change-management workflow. The GPO lock-out specifics and the auditability angle explained below.
+
+What happens when Alan tries to switch it off?
+On a properly managed corporate PC, he can't. If the organisation enforces the firewall via Group Policy ("Windows Defender Firewall: Protect all network connections" set to Enabled)
+or an Intune endpoint security policy (Firewall = Require), the Windows Security toggle will be greyed out with a "managed by your organization" note. 
+Even if he bypasses the UI and runs Set-NetFirewallProfile -Enabled False from an elevated PowerShell, the next GPO refresh (every ~90 min) or Intune compliance check will revert it, 
+and the device will flag as non-compliant in the admin console.
+
+If the environment is not properly locked down and he succeeds, that's the real problem — it means your control is broken, and the auditor's question is well-founded.
+
+What you tell Alan
+Don't disable the firewall.  Even for an hour, it exposes every open port on that machine to lateral movement, credential theft, and automated scanning.
+He doesn't need to. The correct fix is a targeted inbound rule for the specific supplier app (or the specific source IP + destination port), deployed by IT. 
+The firewall stays on for everything else. 
+The request goes through the change process, not through self-service.
+
+Proper handling of the request
+
+
+Gather specifics from Alan: supplier name, the app's executable, the port(s) it needs, the supplier's source IP range, and the time window.
+Create a scoped inbound rule (e.g. allow TCP 443 from 203.0.113.0/24 to the invoicing app's process) via GPO or Intune — not a blanket "allow all" or a profile-level disable.
+Document the rule in the ticket: business justification, source/destination, port, expiry date, who approved it.
+Apply, test, and confirm the app connects with the rule in place and the firewall still on.
+Remove or expire the rule when the supplier engagement ends.
+This gives you a narrow, auditable, reversible change instead of a one-hour window with zero protection.
+
+What would you show the auditor as evidence? Why would you not rely only on the "1 Succeeded" status in the Intune portal? 
+Answering the auditor
+"You know the firewall is on across all Windows devices because:
+
+Policy enforcement: A GPO / Intune endpoint security policy sets the firewall state to On (Required) for all three profiles (Domain, Private, Public).  Local admins cannot override it. 
+Compliance reporting: Intune's Endpoint security → Firewall report (or GPO compliance monitoring) shows per-device status: Enabled / Disabled / Limited / Not compliant. 
+Devices that drift are flagged and trigger remediation.
+Event logging: WFP auditing (Event 5157 – "WFP blocked a connection") and firewall service events (ID 2003/2004) are collected centrally, so any attempt to disable the firewall 
+or any rule change is logged and alerted on. 
+
+why "1 Succeeded" isn't proof on its own
+
+"Succeeded" means the policy was delivered and applied without error. It doesn't mean the firewall is on right now. It's a snapshot from the last check-in, so it could be hours old.
+A12 is the ground truth. ActiveStore shows what the device is actually enforcing at that moment. The portal reports what Intune believes. In Lab 21 you saw these disagree: the dashboard said Compliant while BitLocker protection was still off.
+"All devices" is the trap word. The portal only reports on devices Intune knows about. A PC that was never enrolled doesn't show up as failing. It doesn't show up at all. Mutley can only report on the dogs in his kennel. If Alan has a stray laptop under his desk, it's not on Mutley's list, so it can't be marked as failing.
+
+What you'd hand the auditor (your answer, plus the polish)
+
+The policy itself: Lab-Firewall-Enforce-On, with its settings and assignment.
+Coverage: the Intune device count reconciled against the asset register, showing every Windows device is enrolled.
+Reports: the firewall policy and compliance reports showing all devices Succeeded and Compliant.
+Spot-check proof: ActiveStore output from a sample of devices, like your Lab22-04 screenshot.
+Logging and alerting: firewall change events forwarded to the SIEM with an alert rule. The events to know are 2003 
+(a firewall profile setting changed, in the Windows Firewall operational log) and 4950 (a firewall setting changed, in the Security log, when auditing is turned on).
+
+In one line: enforced, proven on the device, complete coverage, and change is detected. That's an answer a GRC auditor would sign off on.
+
+Baseline check: Get-NetFirewallProfile | Select Name, Enabled or netsh advfirewall show allprofiles run via a scheduled script or RMM gives a point-in-time confirmation per device."
+In short: the control is enforced centrally, monitored continuously, and logged — not dependent on any individual user's behaviour.
+
+
+
+
+
+
