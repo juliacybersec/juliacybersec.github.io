@@ -874,7 +874,7 @@ That's it. That's a firewall.
 
 The question is: how smart is it?
 
-1. Traditional / Stateless Firewall (Layer 4) — "The Dumb Dog"
+1. Traditional / Stateless Firewall (Layer 4) — "The Dumb Dog" only checks your shoes, fast, and has dementia.
 Looks at: source IP, destination IP, port number, protocol (TCP/UDP)
 That's it. Just the header. The shoes.
 Stateless = it doesn't remember anything. Every single packet gets checked against the rule list from scratch.  Packet 1? Check rules. Packet 2? Check rules again.
@@ -883,7 +883,7 @@ Fast because it's dumb. Weak because it's dumb.
 In your story: Mutley only looks at your shoes. Doesn't open the bag. Doesn't remember you from yesterday.
 Exam term: "Packet-filtering firewall" or "stateless firewall."
 
-2. Stateful Firewall (Layer 4 + memory) — "The Smarter Dog"
+2. Stateful Firewall (Layer 4 + memory) — "The Smarter Dog" remembers the same stuff most common firewall.
 Looks at the same stuff (IP, port, protocol) PLUS it keeps a state table of active connections. 
 If Allen opens a connection (SYN → SYN-ACK → ACK), the firewall remembers that conversation. When the return traffic comes back, it goes "oh yeah, that's part of
 that conversation, let it through" without re-checking the full rule list.
