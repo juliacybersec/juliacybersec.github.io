@@ -8,7 +8,7 @@ Text in angle brackets, like <username>, is a placeholder: swap in your own valu
 
 From Lab 18 onwards, each entry starts with "What it does" and then explains every part of the command, in order.
 
-Last updated: Lab 19 (30 Nov 2026)
+Last updated: Lab 21 (12 Dec 2026)
 
 ---
 
@@ -377,13 +377,13 @@ Creates a dummy file of an exact size (5 GB here) to practise a full drive.
 
 BITLOCKER AND TPM
 
-Get-Tpm   (PS, Admin)   Lab 14
+Get-Tpm   (PS, Admin)   Labs 14, 20
 ```
 Get-Tpm
 ```
 Checks the TPM chip is present and ready. Look for TpmPresent and TpmReady: True.
 
-manage-bde   (CMD/PS, Admin)   Labs 05, 14
+manage-bde   (CMD/PS, Admin)   Labs 05, 14, 21
 ```
 manage-bde -status C:
 ```
@@ -412,6 +412,28 @@ Turns protection on (resumes BitLocker).
 manage-bde -forcerecovery C:
 ```
 Forces the recovery screen at next boot (lab use: practise entering the key). It removes the TPM protector, so add it back afterwards.
+
+Confirm-SecureBootUEFI   (PS, Admin)   Lab 21
+```
+Confirm-SecureBootUEFI
+```
+What it does: asks the firmware whether Secure Boot is switched on and returns True or False. (Lab 21)
+- Confirm: the PowerShell verb for "check and return True or False"
+- SecureBootUEFI: the noun. Secure Boot is a UEFI firmware feature that only lets signed, trusted boot code start.
+An error saying "not supported on this platform" means the PC is booting in legacy BIOS mode, not UEFI.
+
+---
+
+ENTRA ID AND INTUNE
+
+dsregcmd   (CMD/PS)   Lab 20
+```
+dsregcmd /status
+```
+What it does: shows how this device is registered: to Entra ID (the cloud), to an on-premises domain, or to neither. (Lab 20)
+- dsregcmd: Windows' Device Registration tool, the main tool for troubleshooting Entra join and Intune enrolment
+- /status: a switch that only reports the current join state and changes nothing
+Look for AzureAdJoined : YES, DomainJoined, and an Intune address in MdmUrl (proves it enrolled in Intune, not just Entra).
 
 ---
 
