@@ -1,4 +1,4 @@
-Intune Fundamentals
+Microsoft Entune and Intune Administration Fundamentals
 
 The story: Mutley goes mobile
 
@@ -40,8 +40,8 @@ and waves him through. The rule was strict, but the check was lazy.
 
 Real example:
 
-Configuration profile: minimum password length 14
-Compliance policy: minimum password length 8
+Intune - Configuration profile: minimum password length 14
+Entune - pass or fail / Compliance policy: minimum password length 8
 If the 14 setting fails to apply, the device has an 8-character password and still shows as compliant. The failure only shows up in the configuration profile's report, as an error or
 conflict, and Conditional Access never sees it.
 
@@ -298,7 +298,50 @@ In one line: enforced, proven on the device, complete coverage, and change is de
 Baseline check: Get-NetFirewallProfile | Select Name, Enabled or netsh advfirewall show allprofiles run via a scheduled script or RMM gives a point-in-time confirmation per device."
 In short: the control is enforced centrally, monitored continuously, and logged — not dependent on any individual user's behaviour.
 
+Lab 23 Admin Password Rotation LAPS
+Alan the Fool leaves his work laptop on the train. Whoever picks it up pulls the local admin password hash off the drive. Before LAPS,
+every laptop in the company had the same local admin password, and Alan was the one who set it.
 
+What could the attacker do with that hash across the rest of the company, and how does LAPS change the damage?
+
+LAPS gives every device a unique, regularly rotated local admin password, so one stolen hash only works on one machine, for a limited time, 
+which blocks pass-the-hash lateral movement across the fleet.once the password changes, the old hash is useless. 
+Every device gets a different password. Before LAPS, Alan's one shared password meant the hash from his laptop also worked on every other laptop in the company.
+The attacker could use pass-the-hash to log in as admin on machine after machine. That's lateral movement, and you don't even need to crack the hash to do it.
+With LAPS, the stolen hash only fits Alan's laptop. It does nothing on the rest of the fleet.
+
+A catch with rotation: a stolen laptop is offline, so it never checks in and never rotates. On the stolen device itself, rotation doesn't save you. 
+Uniqueness is what protects the rest of the fleet. Rotation shrinks the window on devices that stay in use, and you'd still retire or wipe the stolen one from Intune.
+
+🐕 Mutley's version: the thief has one kennel key. It doesn't open any other kennel, and the kennels that are still in use get new keys anyway.
+
+In this lab I set Post Authentication Actions to reset the password and log off the managed account after 1 hour.
+
+Why would a company want the password to change automatically after someone has used it, even before the 7-day rotation is due?
+
+Once it's been used, assume it's been exposed. It's been shown on screen, maybe read out over the phone, written on a sticky note, or typed in front of the user.
+Alan was looking over the tech's shoulder the whole time.
+Using it leaves traces on the machine. Logging on as admin can leave that credential's hash in memory, where tools like Mimikatz can pull it out. A reset makes whatever was left behind useless.
+The log off matters too. It shuts any admin session someone leaves open, so nobody can come back and use it later.
+
+🐕 Mutley's version: once a key has been used, Mutley melts it down, puts a new lock on the kennel, and shoos out anyone still inside.
+Post-authentication reset makes the LAPS password single-use: once an admin has used it, it's treated as exposed, so after a short grace period LAPS rotates it and logs the account off,
+killing any leftover credential or session.
+
+Post-authentication reset makes the LAPS password single-use: once an admin has used it, it's treated as exposed, so after a short grace period LAPS rotates it and logs the account off,
+killing any leftover credential or session.
+An auditor checking the Essential Eight control Restrict administrative privileges asks you:
+
+"How do you prove that only authorised people can see local admin passwords, and that you'd know if someone looked at one?"
+
+Reading the password in the portal isn't invisible. Every time someone clicks Show local administrator password, Entra writes a Recover device local administrator password entry
+to the audit log, recording who, which device and when. The other half is who's allowed to click Show at all. That's controlled by Entra roles, such as Global Administrator,
+Intune Administrator and Cloud Device Administrator, or a custom role with just the LAPS read permission. Sandy and Alan can't see the password.
+
+🐕 Mutley doesn't just guard the key safe. Only handlers on his list can open it, and every opening goes in his logbook with a paw print.
+Access to LAPS passwords is limited by Entra role-based access control to named admin roles. Every password retrieval is recorded in the Entra audit log 
+(Recover device local administrator password) with who, which device and when. Passwords are unique per device, rotate every 7 days and reset 1 hour after use, 
+so a password that is seen or leaked stops working quickly. Evidence: the LAPS policy settings, the audit log entries and the rotation history in Intune.
 
 
 
