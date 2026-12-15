@@ -343,6 +343,57 @@ Access to LAPS passwords is limited by Entra role-based access control to named 
 (Recover device local administrator password) with who, which device and when. Passwords are unique per device, rotate every 7 days and reset 1 hour after use, 
 so a password that is seen or leaked stops working quickly. Evidence: the LAPS policy settings, the audit log entries and the rotation history in Intune.
 
+Intune - New Laptop Microsoft account issue 
+Alan gets a laptop and it's asking to create a personal Microsoft account asking for his hotmail email. This is what to do if it is a corporate pc.
+
+Do not sign in with Hotmail or create a personal Microsoft account. That would enroll the laptop as a BYOD/personal device, meaning it won't receive corporate policies, 
+apps, or compliance checks. ⁠ He should sign in with his work/school (company) account instead — if the prompt offers "Set up for work or school" or "Join this device to your organization," he should choose that path. ⁠
+
+In Intune, check:
+
+Devices → All devices → select Alan's laptop → Properties → look at Device ownership. ⁠ If it says Personal instead of Corporate, that confirms the device enrolled through a
+BYOD path (e.g., "Add Work Account," Company Portal, or MDM-only) rather than through Autopilot or an Entra join. ⁠
+Devices → Windows → Enrollment → Windows Autopilot → verify the device's hardware hash is registered and associated with the tenant. ⁠ 
+If it's missing, the device never hit the Autopilot flow and fell back to the personal enrollment path.
+Devices → Enrollments → Enrollment restrictions → confirm whether personally owned Windows devices are blocked. ⁠ If they are, the fact that Alan reached a personal-account
+prompt at all suggests the device isn't in the Autopilot list (or was registered as workplace-joined rather than Autopilot-registered).
+The most likely root cause: the device's hardware hash was never uploaded to Autopilot, or it was previously registered as Entra-registered (workplace-joined)
+rather than Entra-joined, so Intune classifies it as personal and the setup flow defaults to asking for a personal Microsoft account.
+
+What to check, in order
+Get the serial number from Alan. It's on the bottom of the laptop or the box.
+Is that serial in the Autopilot devices list? If not, the supplier didn't register it. That's the most likely cause.
+Does the profile say Assigned? If not, check the laptop is in the right group.
+Fix it, then have Alan restart. The laptop looks for its profile early in setup. If he has already finished setup with his Hotmail, it needs a reset.
+
+Mutley's version: the new dog arrived with no ear tag, so Mutley waved him through to the public park. Alan was one click from tattooing "HOTMAIL" on its bum.
+
+Alan is fired. He keeps the laptop, wipes it himself, and sells it at the pub. The buyer turns it on.
+
+What does the buyer see on the screen, and why? And what should the company have done with Alan's account and the laptop on the day he left?
+When someone leaves, I'd block sign-in and revoke their sessions straight away, then recover the laptop. I'd check any data we need is kept, then wipe it from Intune.
+BitLocker protects the drive if it never comes back, and Autopilot registration means it asks for a company sign-in if someone resets it. I'd record each step in the ticket.
+
+What the buyer sees
+
+The company's sign-in page. Alan wiped Windows, but the laptop's hardware is still registered to the company. When setup goes online, Microsoft recognises it and asks for a work account. That's the big change from your time.
+
+It isn't a perfect lock, though. Someone skilled could set it up offline or install Linux. Autopilot makes a stolen laptop harder to use, but it doesn't make reinstalling impossible.
+
+What protects the data
+
+BitLocker. It encrypts the drive, so pulling it out gives a thief nothing readable. That matters because a remote wipe only works once the laptop goes online.
+
+What the company should do that day
+Block sign-in and end his open sessions, timed with the exit meeting. Disable the account first rather than deleting it, so his email and files are kept.
+Get the laptop back and tick it off the asset register.
+Keep any files or evidence the company needs, then wipe it. 
+Leave it registered in Autopilot until it's back. Only remove it when the laptop is properly sold or disposed of. HD may need to be removed and destroyed at end of life.
+Keep proof for the auditor: the ticket, the time access was blocked, the return record and the wipe result.
+
+Mutley's version: Alan shaved the dog and sold it at the pub. The ear tag still says SILKY, so it bit the buyer and walked home.
+
+
 
 
 
