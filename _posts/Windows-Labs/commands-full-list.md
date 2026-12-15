@@ -8,7 +8,7 @@ Text in angle brackets, like <username>, is a placeholder: swap in your own valu
 
 From Lab 18 onwards, each entry starts with "What it does" and then explains every part of the command, in order.
 
-Last updated: Lab 21 (12 Dec 2026)
+Last updated: Lab 24 (15 Dec 2026)
 
 ---
 
@@ -20,7 +20,7 @@ eventvwr.msc – Event Viewer – Labs 05, 10, 11
 perfmon /rel – Reliability Monitor (crash and error history by day) – Lab 10
 cleanmgr – Disk Cleanup – Lab 12
 regedit – Registry Editor (look, don't touch unless you know why) – Lab 02
-winver – shows the exact Windows edition and version – Lab 14
+winver – shows the exact Windows edition and version – Labs 14, 23
 resmon – Resource Monitor (disk and network use per process) – Lab 07
 control – Control Panel – Labs 11, 16
 sysdm.cpl – System Properties (rename the PC, join a domain) – Lab 16
@@ -175,6 +175,15 @@ Lists all local accounts.
 net user <username>
 ```
 Shows one account's details: active, locked, last logon, password dates, groups.
+
+```
+net user <laps-account>
+```
+What it does: checks that the local admin account managed by Windows LAPS exists on this PC. No admin rights needed. (Lab 23)
+- net: the built-in Windows networking and accounts tool
+- user: the part of net that works with local user accounts
+- `<laps-account>`: the account name set in the LAPS policy
+Look for Account active: Yes and Administrators under Local Group Memberships. LAPS rotation dates are in Intune, not here.
 
 ```
 net user <username> <password> /add
@@ -434,6 +443,28 @@ What it does: shows how this device is registered: to Entra ID (the cloud), to a
 - dsregcmd: Windows' Device Registration tool, the main tool for troubleshooting Entra join and Intune enrolment
 - /status: a switch that only reports the current join state and changes nothing
 Look for AzureAdJoined : YES, DomainJoined, and an Intune address in MdmUrl (proves it enrolled in Intune, not just Entra).
+
+Get-ItemProperty   (PS)   Lab 24
+```
+Get-ItemProperty HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\Update
+```
+What it does: lists the Windows Update policy values that Intune has put on this device. (Lab 24)
+- Get-ItemProperty: reads the values stored in a registry key
+- HKLM: the HKEY_LOCAL_MACHINE part of the registry (settings for the whole computer). The colon lets PowerShell treat it like a drive.
+- \SOFTWARE\Microsoft\PolicyManager: where Windows keeps policies from a management service like Intune
+- \current\device: the policies in force right now for the whole device
+- \Update: the Windows Update policies
+Look for the Defer and ConfigureDeadline values, and SetDisablePauseUXAccess : 1 (the user can't pause updates).
+
+wusa   (CMD/PS, Admin)   Lab 24 (reference only, not run)
+```
+wusa /uninstall /kb:<KB-number>
+```
+What it does: removes one Windows update from this PC.
+- wusa: the Windows Update Standalone Installer
+- /uninstall: remove an update instead of installing one
+- /kb: the update to remove, by its Knowledge Base number
+- `<KB-number>`: the digits from Update history, without the letters KB
 
 ---
 
