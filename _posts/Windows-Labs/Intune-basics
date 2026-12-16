@@ -393,6 +393,41 @@ Keep proof for the auditor: the ticket, the time access was blocked, the return 
 
 Mutley's version: Alan shaved the dog and sold it at the pub. The ear tag still says SILKY, so it bit the buyer and walked home.
 
+Lab 25 Autopilot Apps not downloading after a wipe
+Sandy's app has said "Download pending" for two hours. What would you check, in what order, and what would you tell her?
+
+Tell Sandy: "It's stuck, and you haven't done anything wrong. Save your work, as I'll need you to restart."
+Check whether anyone else has it. In Intune, look at the app's install status.
+Check the helper is running on her PC.
+Restart, sync from Company Portal, and click Install once.
+Still stuck? Read AppWorkload.log before changing anything else, so you don't lose the clues.
+Then reset Company Portal and try again.
+Write the cause and the fix in the ticket.
+I'd first check if it's one user or many. On the PC, I'd check the Intune Management Extension is running, restart, sync from Company Portal and try the install once.
+If it's still stuck, I'd read AppWorkload.log to see where the request failed, then reset Company Portal. I'd keep the user updated and record the fix in the ticket.
+
+In Order Steps to check
+Device check-in — Open IntuneManagementExtension.log (in C:\ProgramData\Microsoft\IntuneManagementExtension\Logs) and confirm the last check-in was recent. ⁠
+If the log hasn't moved in hours, the IME isn't talking to the service at all and this isn't an app problem yet. ⁠
+IME token/config errors — In the same log, search for IDX12729 or 0x80131040. ⁠ This is a known regression where the IME host app's .exe.config drifts out of sync with its assemblies,
+token validation fails, and the Win32 download workflow never starts. ⁠ Company Portal keeps showing "Download pending" in a loop. ⁠
+Assignment & applicability — In Intune admin centre: Apps → Monitor → App install status → find Sandy's device. Confirm the app actually resolved to her (not "Not Applicable" due to a filter,
+platform mismatch, or group exclusion). ⁠ Also check Troubleshoot + support → user → device → Managed Apps for per-app delivery timestamps. ⁠
+Network / Delivery Optimization — If the log shows ContentManager entries with HTTP errors or timeouts, the device can't reach *.do.dsp.mp.microsoft.com or the Intune content CDN. ⁠ 
+Check for a proxy/firewall blocking those endpoints, or a Delivery Optimization policy limiting bandwidth. ⁠
+Disk space & staging paths — Confirm C:\Program Files (x86)\Microsoft Intune Management Extension\Content\Incoming\ and C:\Windows\IMECache\ exist and have room. ⁠ 
+Antivirus scanning these paths can also stall extraction.
+Tell Sandy:
+
+"Don't keep clicking Sync or reinstalling Company Portal — that won't fix it. The quick thing to try: go to Settings → Apps → Company Portal → Advanced options, hit Terminate, 
+then Repair, then Reset. ⁠ Then open services.msc, restart the Microsoft Intune Management Extension service, and sign out and back into Company Portal. 
+⁠ If it's still stuck after that, I'll need to look at the device logs — it's likely a network or agent config issue on my side, not something you can resolve locally."
+
+
+
+
+
+
 
 
 
