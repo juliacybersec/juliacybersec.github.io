@@ -8,7 +8,7 @@ Text in angle brackets, like <username>, is a placeholder: swap in your own valu
 
 From Lab 18 onwards, each entry starts with "What it does" and then explains every part of the command, in order.
 
-Last updated: Lab 26 (19 Dec 2026)
+Last updated: Lab 26, plus Lab 22 (19 Dec 2026)
 
 ---
 
@@ -76,6 +76,33 @@ nslookup -type=SRV _ldap._tcp.dc._msdcs.<domain>
 ```
 Finds the domain controllers for a domain. If this fails, PCs can't join or log in.
 - -type=SRV: look up a service record instead of an address record
+
+Get-NetAdapter   (PS)   Lab 22
+```
+Get-NetAdapter
+```
+What it does: lists every network adapter Windows can see, with its name, description and status. (Lab 22)
+- Get-NetAdapter: reads the network adapters. With nothing after it, it lists them all.
+
+netsh wlan   (CMD/PS)   Lab 22
+```
+netsh wlan show profiles
+```
+What it does: lists the Wi-Fi profiles saved on this PC. (Lab 22)
+- netsh: Network Shell, Windows' command-line network tool
+- wlan: the Wi-Fi part of netsh
+- show: display only, changes nothing
+- profiles: the saved Wi-Fi networks
+"Wireless AutoConfig Service is not running" usually means there's no Wi-Fi adapter.
+
+```
+netsh wlan show interfaces
+```
+What it does: shows which Wi-Fi network (SSID) the adapter is connected to right now, and the signal strength. (Lab 22, reference)
+- netsh: Network Shell
+- wlan: the Wi-Fi part of netsh
+- show: display only
+- interfaces: the wireless adapters and their live connection
 
 ---
 
@@ -484,6 +511,19 @@ What it does: adds every device Autopilot has registered to the group automatica
 - _: the tag being tested
 - -startsWith: checks how the tag begins
 - "[ZTDId]": the tag Autopilot adds (Zero Touch Deployment ID), in quotes because it's text
+
+Get-NetFirewallProfile   (PS)   Lab 22
+```
+Get-NetFirewallProfile -PolicyStore ActiveStore | Format-Table Name, Enabled, DefaultInboundAction
+```
+What it does: shows the firewall settings Windows is really using right now, after local and Intune settings are combined. (Lab 22)
+- Get-NetFirewallProfile: reads the Domain, Private and Public firewall profiles
+- -PolicyStore: which set of settings to read
+- ActiveStore: the settings in force right now, from any source
+- |: passes the results to the next command
+- Format-Table: shows them as a table
+- Name, Enabled, DefaultInboundAction: the three columns to show
+Look for Enabled True and DefaultInboundAction Block on all three profiles.
 
 IntuneWinAppUtil   (Terminal, inside the tool's folder)   Lab 26
 ```
