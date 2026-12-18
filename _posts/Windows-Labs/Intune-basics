@@ -423,9 +423,40 @@ Tell Sandy:
 then Repair, then Reset. ⁠ Then open services.msc, restart the Microsoft Intune Management Extension service, and sign out and back into Company Portal. 
 ⁠ If it's still stuck after that, I'll need to look at the device logs — it's likely a network or agent config issue on my side, not something you can resolve locally."
 
+-------------------------------------------------Defender M365 For Business And The Essential Eight Application------------------------------------------------------------------------------------
 
+Having Defender for Business does not by itself satisfy the Essential Eight application control strategy. 
+The two are different mechanisms, and the ACSC is explicit about the distinction:
 
+Antivirus (what Defender for Business ships by default) works from a blocklist — it scans for known-bad signatures and heuristics. It is a Maturity Level 0–1 control at best. 
+Application control works from an allow list — only an explicitly organisation-approved set of executables, software libraries, scripts, installers, compiled HTML, HTA files, 
+and control-panel applets is permitted to run.  Everything else is blocked by default. 
+This is what the Essential Eight strategy actually requires. 
+Defender for Business can be part of the solution (it includes App Control for Business / WDAC and AppLocker, deployable via Intune), but the application control module is off by default.
 
+You must:
+
+Build an approved application inventory (e.g., from Defender for Endpoint's "Discovered apps" export) and create allowlist rules — typically publisher/path rules, not hashes. 
+Run in audit mode first (7–14 days minimum) to learn what staff actually use, then move to enforcement in waves. 
+Apply Microsoft's recommended block rules (to stop trusted-but-abused binaries like PowerShell, WMI, etc. — a Level 2 requirement). 
+Maintain a change-management process for exceptions and annual rule set validation. 
+Ensure enforcement is active, not left sitting in audit-only mode indefinitely — a common auditor finding. 
+
+A key nuance: if you enable the Intelligent Security Graph (ISG) feature in App Control for Business, it lets Microsoft's reputation service decide what "known good" apps can run. 
+That undermines the "organisation-approved set" requirement, because Microsoft is partially determining your allow list.  For strict Essential Eight compliance, you should rely on your 
+own explicit allow list, not ISG. 
+
+Bottom line: "Defender for Business gives us the tools for application control, but the control isn't implemented until we've built, deployed, and enforced an allow list.
+'We have the licence' is not the same as 'unapproved code cannot execute' — that's the state an auditor will test for." 
+
+Defender is a strong layer, but it detects known threats. Essential Eight application control requires an allow list, such as App Control for Business or AppLocker, 
+deployed in audit mode first, then enforced, with an approval process for new software. Defender supports it, but it doesn't replace it."
+
+🐕 Mutley bites anyone with a known criminal record. But the guest list at the door stops the stranger nobody has ever seen before, including the one with no record yet.
+
+Technical point: antivirus/EDR blocks known-bad software; application control only allows known-good software. The Essential Eight treats them as separate strategies.
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
 
