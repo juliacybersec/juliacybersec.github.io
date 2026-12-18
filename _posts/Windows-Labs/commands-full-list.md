@@ -8,7 +8,7 @@ Text in angle brackets, like <username>, is a placeholder: swap in your own valu
 
 From Lab 18 onwards, each entry starts with "What it does" and then explains every part of the command, in order.
 
-Last updated: Lab 24 (15 Dec 2026)
+Last updated: Lab 26 (19 Dec 2026)
 
 ---
 
@@ -435,7 +435,7 @@ An error saying "not supported on this platform" means the PC is booting in lega
 
 ENTRA ID AND INTUNE
 
-dsregcmd   (CMD/PS)   Lab 20
+dsregcmd   (CMD/PS)   Labs 20, 25
 ```
 dsregcmd /status
 ```
@@ -443,6 +443,88 @@ What it does: shows how this device is registered: to Entra ID (the cloud), to a
 - dsregcmd: Windows' Device Registration tool, the main tool for troubleshooting Entra join and Intune enrolment
 - /status: a switch that only reports the current join state and changes nothing
 Look for AzureAdJoined : YES, DomainJoined, and an Intune address in MdmUrl (proves it enrolled in Intune, not just Entra).
+
+hostname   (CMD/PS)   Lab 25
+```
+hostname
+```
+What it does: shows this PC's name. (Lab 25)
+- hostname: the whole command, with no extra parts. It changes nothing.
+After an Autopilot build, a name matching the profile's template (e.g. SILKY- plus four digits) proves the profile applied.
+
+net localgroup administrators   (CMD/PS)   Lab 25
+```
+net localgroup administrators
+```
+What it does: lists who has admin rights on this PC. (Lab 25)
+- net: the Windows networking and accounts tool
+- localgroup: the part that works with local groups
+- administrators: the group to list
+A standard user shouldn't be listed. The LAPS account and codes starting S-1-12-1 (Entra admin roles) are normal. Listing a group doesn't need admin.
+
+reagentc   (CMD/PS, Admin)   Lab 25
+```
+reagentc /info
+```
+What it does: shows whether the Windows Recovery Environment is switched on. (Lab 25)
+- reagentc: the Windows Recovery Environment configuration tool
+- /info: only displays the status and changes nothing
+Look for Windows RE status : Enabled before a remote wipe or reset.
+
+Dynamic group rule for Autopilot devices   (Entra admin center)   Lab 25
+```
+(device.devicePhysicalIDs -any (_ -startsWith "[ZTDId]"))
+```
+What it does: adds every device Autopilot has registered to the group automatically. (Lab 25)
+- ( ): the outer brackets wrap the whole rule
+- device.: the rule looks at devices, not users
+- devicePhysicalIDs: the list of ID tags on each device
+- -any: at least one tag has to match
+- ( ): the inner brackets hold the test for each tag
+- _: the tag being tested
+- -startsWith: checks how the tag begins
+- "[ZTDId]": the tag Autopilot adds (Zero Touch Deployment ID), in quotes because it's text
+
+IntuneWinAppUtil   (Terminal, inside the tool's folder)   Lab 26
+```
+.\IntuneWinAppUtil.exe -c C:\IntuneLab\Source -s 7z2606-x64.msi -o C:\IntuneLab\Output -q
+```
+What it does: wraps an installer into an .intunewin package for a Win32 app in Intune. (Lab 26)
+- .\: run the program from the current folder
+- IntuneWinAppUtil.exe: Microsoft's Win32 Content Prep Tool
+- -c C:\IntuneLab\Source: the source folder holding the installer (everything in it gets packaged)
+- -s 7z2606-x64.msi: the setup file to package
+- -o C:\IntuneLab\Output: where the .intunewin file goes
+- -q: quiet mode, no questions
+If double-clicking it closes with nothing made, run it from Terminal to see the error.
+
+msiexec   (Intune install command)   Lab 26
+```
+msiexec /i "<installer>.msi" /qn
+```
+What it does: installs an MSI silently. (Lab 26)
+- msiexec: the Windows program that runs .msi installers
+- /i: install
+- "<installer>.msi": the installer file, in quotes
+- /qn: quiet, no windows or questions
+
+Get-Service IntuneManagementExtension   (PS)   Lab 26
+```
+Get-Service IntuneManagementExtension
+```
+What it does: shows whether the Intune Management Extension (the app installer helper) is running. (Lab 26)
+- Get-Service: shows a Windows service and its status
+- IntuneManagementExtension: the service name
+Look for Status : Running. Its logs are in C:\ProgramData\Microsoft\IntuneManagementExtension\Logs (AppWorkload.log for apps).
+
+tzutil   (CMD/PS)   Lab 26
+```
+tzutil /g
+```
+What it does: shows the PC's current time zone. (Lab 26)
+- tzutil: the Windows Time Zone Utility
+- /g: get the current time zone, change nothing
+Melbourne and Sydney show as AUS Eastern Standard Time.
 
 Get-ItemProperty   (PS)   Lab 24
 ```
