@@ -8,7 +8,7 @@ Text in angle brackets, like <username>, is a placeholder: swap in your own valu
 
 From Lab 18 onwards, each entry starts with "What it does" and then explains every part of the command, in order.
 
-Last updated: Lab 26, plus Lab 22 (19 Dec 2026)
+Last updated: Labs 27 and 28 (20 Dec 2026). Labs 29 and 30 were done in the portals, with no commands.
 
 ---
 
@@ -557,6 +557,15 @@ What it does: shows whether the Intune Management Extension (the app installer h
 - IntuneManagementExtension: the service name
 Look for Status : Running. Its logs are in C:\ProgramData\Microsoft\IntuneManagementExtension\Logs (AppWorkload.log for apps).
 
+Get-Service Sense   (PS)   Lab 28
+```
+Get-Service Sense
+```
+What it does: shows whether the Defender for Endpoint sensor service is running. (Lab 28)
+- Get-Service: the PowerShell command that shows Windows services and their status
+- Sense: the name of the Defender for Endpoint sensor service. Its display name is Windows Defender Advanced Threat Protection.
+Look for Status : Running. If it's stopped or missing, the PC isn't onboarded properly and won't send alerts or a timeline to the Defender portal. No admin rights needed.
+
 tzutil   (CMD/PS)   Lab 26
 ```
 tzutil /g
@@ -663,6 +672,61 @@ What it does: shows a computer's full AD location, to confirm a move worked. (La
 - "<computer-name>": the PC's name
 - .: reaches into the result to pick out one property
 - DistinguishedName: the object's full path in AD. It should now include OU=Lab-Workstations
+
+---
+
+EXCHANGE ONLINE (PowerShell, on the admin laptop)
+
+Set-ExecutionPolicy   (PS)   Lab 27
+```
+Set-ExecutionPolicy RemoteSigned -Scope Process
+```
+What it does: lets signed scripts and modules run in this PowerShell window only, until it's closed. (Lab 27)
+- Set-ExecutionPolicy: the PowerShell command that changes which scripts are allowed to run
+- RemoteSigned: scripts made on this PC can run, and scripts downloaded from the internet must be signed by a trusted publisher
+- -Scope: where the change applies
+- Process: only this PowerShell window. The rest of the PC isn't changed and the setting disappears when the window closes.
+Needed when a fresh window won't load the Exchange Online module.
+
+Connect-ExchangeOnline   (PS)   Lab 27
+```
+Connect-ExchangeOnline
+```
+What it does: signs in to Exchange Online so the Exchange commands work in this window. (Lab 27)
+- Connect-ExchangeOnline: the command from the Exchange Online PowerShell module that opens the connection. It opens a Microsoft sign-in window for the admin account and MFA.
+
+Get-HostedOutboundSpamFilterPolicy   (PS, Exchange Online)   Lab 27
+```
+Get-HostedOutboundSpamFilterPolicy | Format-List Name,AutoForwardingMode
+```
+What it does: shows the outbound anti-spam policy's name and its automatic forwarding setting, without changing anything. (Lab 27)
+- Get-HostedOutboundSpamFilterPolicy: reads the outbound anti-spam policy
+- |: the pipe, which passes the result to the next command
+- Format-List: shows the result as a simple list, one setting per line
+- Name: the policy's name
+- ,: separates the two settings to show
+- AutoForwardingMode: the setting that controls automatic forwarding to outside addresses
+Off = blocked. Automatic = Microsoft decides. On = allowed.
+
+Set-HostedOutboundSpamFilterPolicy   (PS, Exchange Online)   Lab 27
+```
+Set-HostedOutboundSpamFilterPolicy -Identity Default -AutoForwardingMode Off
+```
+What it does: blocks automatic forwarding to addresses outside the organisation for everyone covered by the default policy. (Lab 27)
+- Set-HostedOutboundSpamFilterPolicy: changes the outbound anti-spam policy
+- -Identity: which policy to change
+- Default: the built-in policy that covers everyone in the tenant
+- -AutoForwardingMode: the automatic forwarding setting
+- Off: block it
+No message means it worked. Prove it with the Get command above.
+
+Enable-OrganizationCustomization   (PS, Exchange Online)   Lab 27
+```
+Enable-OrganizationCustomization
+```
+What it does: switches on the ability to customise some Exchange Online settings in a new tenant. Only needed once per tenant. (Lab 27)
+- Enable-OrganizationCustomization: the whole command, with no extra settings needed
+A red "already enabled" message means there's nothing left to do. In a new tenant other commands may still refuse for a few hours until the change reaches everywhere.
 
 ---
 
