@@ -1,0 +1,27 @@
+PowerShell Commands Notes - Lab 31 Extra Notes
+
+PowerShell to Services State Check
+
+What the PowerShell Command Does:
+Get-Service with a filter for StartType -eq "Automatic" -and Status -ne "Running" lists services that should be running but aren't. Most results are noise.
+The actual value is checking that security-critical services are in their expected state.
+
+Security-critical services:
+
+Service	What it is	Why it runs
+WinDefend	Microsoft Defender Antivirus engine	Real-time scanning, threat detection, and response. If stopped, no AV protection.
+AppIDSvc	Application Identity (AppLocker engine)	Enforces the application control allowlist. If stopped, unapproved code can execute freely.
+EDR agent (e.g., Defender for Endpoint / MDAVP)	Endpoint Detection & Response daemon	Collects telemetry, runs detection rules, and enables remote response. 
+If stopped, you're blind on that endpoint.
+
+Why you run it:
+
+Confirm Level 2 controls (AppLocker, Defender, EDR) are actually enforcing
+Detect tampering in incident response (attacker stops/disables security services)
+Baseline drift — diff against a known-good snapshot over time
+
+Used to verify security-critical services (WinDefend, AppIDSvc, EDR agent) are in their expected running state and to detect unauthorised changes to service start
+types during baseline comparison or incident investigation."
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
