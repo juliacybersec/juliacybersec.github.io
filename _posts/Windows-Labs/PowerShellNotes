@@ -25,3 +25,84 @@ types during baseline comparison or incident investigation."
 
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+
+A ticket is raised: "The new drive mapping everyone else got this morning hasn't shown up for me, and I got a weird
+sign-in error about the time." This is at a 40-person accounting firm, and her PC is domain-joined. 
+
+Run your D4 command. Along with the usual update services, the list includes:
+
+gpsvc – Group Policy Client
+W32Time – Windows Time
+
+What do you think is going on with Sandy's PC?
+W32Time is the root cause. GpSvc is the symptom.
+
+On a domain PC you shouldn't set the time by hand. The PC is meant to sync from the DC. If you type in the right time, it'll drift again and the ticket comes back next month. 
+Check whether the service has been set to Disabled, and whether the PC can reach the DC at all.
+The security layer: a stopped time service can be tampering.
+Attackers change the clock or stop time sync to mess up log timestamps and hide what they did. Look at the System and Security logs for:
+
+7040: a service's start type was changed (who switched it off?)
+4616: the system time was changed
+
+W32Time stops → Sandy's clock drifts from the domain.
+Once the skew exceeds 5 minutes, Kerberos authentication fails — that's her "weird sign-in error about the time." Kerberos tickets are time-stamped; the KDC rejects anything outside
+the skew window.
+No valid Kerberos ticket → GpSvc can't authenticate to the DC → Group Policy doesn't process → the drive mapping (delivered via GPO) never appears.
+So the drive mapping problem and the sign-in error are the same problem, not two separate ones.
+
+Note that Kerberos failing doesn't stop the Group Policy Client service as such. That service runs on demand. What fails is the policy processing, and that shows up in the System log
+(Group Policy errors) and in gpresult. The stopped service is a clue, not the proof.
+
+Next, in order (before touching anything)
+1. Confirm the time skew
+
+w32tm /query /status
+
+w32tm /stripchart /computer:<DC-FQDN> /samples:3
+
+Or just compare the taskbar clock against the DC's. If it's off by more than 5 minutes, you've confirmed the Kerberos failure.
+
+
+2. Check the System event log
+
+Look for:
+
+Event 57 (W32Time) — "The time provider is not synchronized"
+Event 4 (Kerberos) — "The target account's time skew is too large"
+GPSVC errors — "The machine was unable to contact a domain controller" or "Policy processing failed"
+This tells you when W32Time stopped and how far the clock drifted before Kerberos started failing.
+
+3. Check why W32Time is stopped
+w32tm /resync
+Get-CimInstance Win32_Service -Filter "Name='W32Time'" | Select-Object StartMode, State
+
+If StartMode is Disabled → someone (or a GPO, or malware) explicitly turned it off. That's your finding.
+If StartMode is Auto but State is Stopped → it crashed or was stopped by a process. Check the System log for a service termination event.
+4. Check for a GPO that disables W32Time
+
+gpresult /r /scope computer
+
+Look under "Applied Group Policy Objects" for any policy that sets the time service start type to Disabled. 
+This is a known (if rare) misconfiguration in multi-site environments where someone tries to force a specific NTP source and accidentally disables the service.
+
+5. Only then, fix it
+klist purge   or
+
+Set-Service -Name W32Time -StartupType Automatic
+Start-Service W32Time
+
+w32tm /resync /force
+
+Then verify:
+
+gpupdate /force
+
+And confirm the drive mapping appears.
+
+The one-liner for your ticket
+"W32Time service was stopped, causing clock skew beyond the 5-minute Kerberos tolerance. This broke domain authentication, which in turn prevented Group Policy processing 
+(including the drive mapping). Restored W32Time, resynced, forced GPO refresh — resolved."
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
