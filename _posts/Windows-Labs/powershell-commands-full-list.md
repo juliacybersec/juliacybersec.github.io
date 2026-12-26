@@ -5,13 +5,13 @@ date: 2026-12-24 00:00:00 +1100
 
 PowerShell Commands: Full List
 
-These are the PowerShell commands I use the most in my home lab. I find the long ones hard to remember, so I keep them here where I can look them up.
+These are the PowerShell commands I use the most in my home lab. I find the long ones hard to remember, so I keep them here where I can look them up. The last section has commands I'm still learning.
 
 Every entry starts with what the whole command does, then explains every part in order. Most of these only show information and don't change anything. Where a command needs an Administrator window, I have said so.
 
 Text in angle brackets, like `<name>`, is a placeholder. Swap in your own value and leave out the brackets.
 
-The older Command Prompt tools such as ping and ipconfig also work in PowerShell, so I have included the ones I still use.
+The older Command Prompt tools such as ping, ipconfig and net user also work in PowerShell, so I have included the ones I still use.
 
 
 QUICK LOOKUP
@@ -23,6 +23,8 @@ QUICK LOOKUP
 | Move to another folder | `Set-Location <folder>` |
 | Go up one folder | `Set-Location ..` |
 | Make a folder | `New-Item -ItemType Directory -Name <name>` |
+| Make a file | `New-Item -ItemType File -Name <name>` |
+| Delete a file or folder | `Remove-Item <name>` |
 | Check I can reach a site | `Test-Connection google.com` |
 | Check a port is open | `Test-NetConnection <address> -Port 443` |
 | See my IP and DNS server | `Get-NetIPConfiguration` |
@@ -35,6 +37,16 @@ QUICK LOOKUP
 | Check the clock is syncing (Admin) | `w32tm /query /status` |
 | Sync the clock now (Admin) | `w32tm /resync` |
 | List local accounts | `Get-LocalUser` |
+| List local accounts, older way | `net user` |
+| See one account's details | `net user <name>` |
+| See who is a local admin | `net localgroup Administrators` |
+| Make a local account (Admin) | `New-LocalUser -Name <name>` |
+| Turn an account off (Admin) | `Disable-LocalUser -Name <name>` |
+| Close a stuck program | `Stop-Process -Name <name>` |
+| Check free disk space | `Get-Volume` |
+| See which updates are installed | `Get-HotFix` |
+| Apply Group Policy now | `gpupdate /force` |
+| Test a command without running it | add `-WhatIf` to the end |
 | Find a command | `Get-Command -Noun Service` |
 | Get help on a command | `Get-Help Get-LocalUser` |
 
@@ -49,6 +61,8 @@ Every PowerShell command is a verb and a noun joined by a dash. Once I understoo
 - Test: check something
 - Start, Stop and Restart: control something that runs
 - Resolve: turn a name into an address
+- Add and Remove: put something in or take it out
+- Enable and Disable: switch something on or off
 
 
 GETTING AROUND
@@ -110,6 +124,29 @@ What it does: makes a new folder called Practice inside the folder you're in.
 
 Short version: mkdir Practice
 
+```
+New-Item -ItemType File -Name notes.txt
+```
+What it does: makes a new empty file called notes.txt in the folder you're in.
+- New: create
+- `-`: joins the verb and the noun
+- Item: a file or a folder
+- -ItemType: says which kind of item to make
+- File: a file. This is the only word that changes from making a folder.
+- -Name: says the next word is the name
+- notes.txt: the name of the file, with its ending
+
+```
+Remove-Item notes.txt
+```
+What it does: deletes the file called notes.txt.
+- Remove: delete it
+- `-`: joins the verb and the noun
+- Item: a file or a folder
+- notes.txt: the file to delete
+
+Be careful with this one. It doesn't go to the Recycle Bin, so you can't get it back from there.
+
 
 NETWORK
 
@@ -169,6 +206,15 @@ ipconfig /all
 What it does: shows the same, plus DNS servers, MAC address and DHCP details.
 - ipconfig: the program
 - /all: show every detail
+
+```
+ipconfig /flushdns
+```
+What it does: clears the website addresses the PC has saved, so it looks them up fresh.
+- ipconfig: the program
+- /flushdns: empty the saved DNS lookups
+
+I use this when one website won't load on one PC but works on another.
 
 ```
 Get-NetAdapter
@@ -433,6 +479,122 @@ What it does: lists every local account with only its name, whether it's enabled
 What to look for: LastLogon can be blank even for an account you use every day. Mine was, most likely because I sign in with a Microsoft account.
 
 
+NET USER AND NET LOCALGROUP
+
+These are older tools, but they work on any edition of Windows and they show details that Get-LocalUser leaves out. Looking is fine in a normal window. Making a change needs Administrator.
+
+```
+net user
+```
+What it does: lists every account on this PC. There is no star on the end.
+- net: an older Windows tool for accounts and network settings
+- user: the part that deals with user accounts
+
+```
+net user Administrator
+```
+What it does: shows the details of one account, such as when the password was last set, the logon hours and which workstations are allowed.
+- net: an older Windows tool for accounts and network settings
+- user: the part that deals with user accounts
+- Administrator: the account to show
+
+```
+net user <name> *
+```
+What it does: lets you type a new password for the account. Needs Administrator.
+- net: an older Windows tool for accounts and network settings
+- user: the part that deals with user accounts
+- `<name>`: the account to change
+- `*`: ask me for the password. It stays hidden while you type.
+
+The star means something different here. In a PowerShell command it means everything. After an account name in net user it means a new password.
+
+```
+net user <name> * /add
+```
+What it does: makes a new account and asks you for its password. Needs Administrator.
+- net: an older Windows tool for accounts and network settings
+- user: the part that deals with user accounts
+- `<name>`: the name for the new account
+- `*`: ask me for the password, so it isn't left on the screen
+- /add: create it
+
+```
+net user <name> /logonpasswordchg:yes
+```
+What it does: makes the person choose their own password the next time they sign in. Needs Administrator.
+- net: an older Windows tool for accounts and network settings
+- user: the part that deals with user accounts
+- `<name>`: the account to change
+- /logonpasswordchg: change the password at next sign-in
+- :yes: turn that on
+
+```
+net localgroup Administrators
+```
+What it does: lists everyone who is an administrator on this PC.
+- net: an older Windows tool for accounts and network settings
+- localgroup: the part that deals with groups on this PC
+- Administrators: the group to show
+
+What to look for: every name on this list should be there for a reason.
+
+```
+net localgroup Administrators <name> /add
+```
+What it does: makes an account an administrator on this PC. Needs Administrator.
+- net: an older Windows tool for accounts and network settings
+- localgroup: the part that deals with groups on this PC
+- Administrators: the group to add them to
+- `<name>`: the account to add
+- /add: put them in the group. Use /delete to take them out again.
+
+
+WHO AND WHERE AM I
+
+I have a lot of machines and accounts in my lab, so I use these to check where I am before I change anything.
+
+```
+whoami
+```
+What it does: shows which account you're signed in as.
+- whoami: who am I, written as one word
+
+```
+hostname
+```
+What it does: shows the name of the PC you're on.
+- hostname: the name of this computer
+
+```
+dsregcmd /status
+```
+What it does: shows whether the PC is joined to Microsoft Entra ID or a domain.
+- dsregcmd: the Windows device registration tool
+- /status: show the current state and change nothing
+
+What to look for: AzureAdJoined should say YES on a cloud managed PC. DomainJoined should say YES on a domain PC.
+
+
+GROUP POLICY
+
+```
+gpupdate /force
+```
+What it does: applies Group Policy again now, without waiting.
+- gpupdate: the Group Policy update tool
+- /force: apply every setting again, even if it hasn't changed
+
+```
+gpresult /r
+```
+What it does: shows which Group Policies have been applied to you and the PC.
+- gpresult: the Group Policy results tool
+- /r: show a summary
+
+In a normal window it only shows the user policies. Use an Administrator window to see the computer ones too.
+
+
 FINDING A COMMAND WHEN I'VE FORGOTTEN IT
 
 ```
@@ -584,3 +746,359 @@ What it does: lists who is in a group.
 - ADGroupMember: the members of an Active Directory group
 - -Identity: says the next part is the group to look at
 - `"<group>"`: the group's name. The quotes are needed if it has a space.
+
+
+COMMANDS I'M STILL LEARNING
+
+I haven't used these enough to know them from memory. I have put them here so I can practise them and look them up. Anything that makes a change should be tried on a test PC first.
+
+
+Test it first
+
+```
+Remove-Item Practice -Recurse -WhatIf
+```
+What it does: shows what would be deleted, without deleting anything.
+- Remove-Item: deletes a file or folder
+- Practice: the folder to delete
+- -Recurse: include everything inside it
+- -WhatIf: only tell me what would happen
+
+You can put -WhatIf on the end of most PowerShell commands that change something. Take it off when you're happy with what it says.
+
+
+Files
+
+```
+Get-Content notes.txt
+```
+What it does: shows what is written inside a file.
+- Get: show me
+- `-`: joins the verb and the noun
+- Content: what's inside
+- notes.txt: the file to read
+
+This is handy for reading log files.
+
+```
+Copy-Item notes.txt -Destination C:\Backup
+```
+What it does: copies a file to another folder. The folder has to be there already.
+- Copy: make a second one
+- `-`: joins the verb and the noun
+- Item: a file or a folder
+- notes.txt: the file to copy
+- -Destination: says the next part is where to put it
+- C:\Backup: the folder it goes to
+
+```
+Move-Item notes.txt -Destination C:\Backup
+```
+What it does: moves a file to another folder.
+- Move: take it from here and put it there
+- `-`: joins the verb and the noun
+- Item: a file or a folder
+- notes.txt: the file to move
+- -Destination: says the next part is where to put it
+- C:\Backup: the folder it goes to
+
+
+Making and managing local accounts
+
+These do the same jobs as net user. All of them need Administrator, except for the one that lists a group.
+
+```
+New-LocalUser -Name <name>
+```
+What it does: makes a new account on this PC. It asks you to type a password.
+- New: create
+- `-`: joins the verb and the noun
+- LocalUser: an account that lives on this PC only
+- -Name: says the next part is the name
+- `<name>`: the name for the account, up to 20 characters
+
+A new account made this way still needs to be put in a group, so I would run the next command straight after.
+
+```
+Add-LocalGroupMember -Group Users -Member <name>
+```
+What it does: puts the account in the Users group, so it's a standard user.
+- Add: put it in
+- `-`: joins the verb and the noun
+- LocalGroupMember: someone in a group on this PC
+- -Group: says the next word is the group
+- Users: the group for standard users
+- -Member: says the next part is who to add
+- `<name>`: the account to add
+
+```
+Get-LocalGroupMember -Group Administrators
+```
+What it does: lists who is an administrator on this PC.
+- Get: show me
+- `-`: joins the verb and the noun
+- LocalGroupMember: the people in a group on this PC
+- -Group: says the next word is the group
+- Administrators: the group to show
+
+```
+Disable-LocalUser -Name <name>
+```
+What it does: switches an account off so nobody can sign in with it. Nothing is deleted.
+- Disable: switch it off
+- `-`: joins the verb and the noun
+- LocalUser: an account on this PC
+- -Name: says the next part is the name
+- `<name>`: the account to switch off
+
+When someone leaves I would disable the account first and only delete it later. Deleting can't be undone.
+
+```
+Enable-LocalUser -Name <name>
+```
+What it does: switches the account back on.
+- Enable: switch it on
+- `-`: joins the verb and the noun
+- LocalUser: an account on this PC
+- -Name: says the next part is the name
+- `<name>`: the account to switch on
+
+```
+Remove-LocalUser -Name <name>
+```
+What it does: deletes the account from this PC. Their folder in C:\Users stays behind.
+- Remove: delete it
+- `-`: joins the verb and the noun
+- LocalUser: an account on this PC
+- -Name: says the next part is the name
+- `<name>`: the account to delete
+
+
+Programs
+
+```
+Stop-Process -Name notepad
+```
+What it does: closes a program straight away, the same as End task in Task Manager. Anything not saved is lost.
+- Stop: end it
+- `-`: joins the verb and the noun
+- Process: a running program
+- -Name: says the next word is the program
+- notepad: the program's name, without .exe on the end
+
+```
+Get-Process | Sort-Object CPU -Descending | Select-Object -First 5
+```
+What it does: shows the five programs that have used the most processor time.
+- Get-Process: gets every running program
+- `|`: the pipe, which passes the results to the next command
+- Sort-Object: puts the list in order
+- CPU: the column to sort by
+- -Descending: biggest first
+- `|`: the pipe, which passes the results to the next command
+- Select-Object: picks what to show
+- -First: only from the top of the list
+- 5: how many to show
+
+To sort by memory instead, change CPU to WorkingSet.
+
+
+Checking a PC's health
+
+```
+Get-Volume
+```
+What it does: shows each drive with its size and how much space is left.
+- Get: show me
+- `-`: joins the verb and the noun
+- Volume: the drives
+
+```
+Get-HotFix
+```
+What it does: lists Windows updates that have been installed. It doesn't show every kind of update.
+- Get: show me
+- `-`: joins the verb and the noun
+- HotFix: installed Windows updates
+
+```
+Get-CimInstance Win32_OperatingSystem | Select-Object Caption, LastBootUpTime
+```
+What it does: shows which Windows the PC runs and when it last started.
+- Get-CimInstance: reads detailed information about Windows
+- Win32_OperatingSystem: the type of information to read, which is Windows itself
+- `|`: the pipe, which passes the results to the next command
+- Select-Object: picks which columns to show
+- Caption, LastBootUpTime: the Windows name and the last start time, separated by a comma
+
+This is useful when someone says they have already restarted.
+
+```
+Get-MpComputerStatus
+```
+What it does: shows whether Microsoft Defender is on and up to date.
+- Get: show me
+- `-`: joins the verb and the noun
+- MpComputerStatus: Microsoft Defender's status on this PC
+
+What to look for: RealTimeProtectionEnabled should say True.
+
+```
+Get-WinEvent -LogName System -MaxEvents 20
+```
+What it does: shows the 20 most recent events in the System log.
+- Get-WinEvent: reads Windows event logs
+- -LogName: says the next word is the log
+- System: the log for Windows and driver events
+- -MaxEvents: the most results to show
+- 20: stop after twenty
+
+```
+sfc /scannow
+```
+What it does: checks the Windows system files and repairs damaged ones. Needs Administrator. It can take 15 minutes or more.
+- sfc: System File Checker
+- /scannow: scan and repair now
+
+```
+DISM /Online /Cleanup-Image /RestoreHealth
+```
+What it does: repairs the copy of Windows that sfc uses for its repairs. Needs Administrator. It can take a while.
+- DISM: the Windows image repair tool
+- /Online: work on the Windows that is running now. It doesn't mean the internet.
+- /Cleanup-Image: do a repair job on the image
+- /RestoreHealth: find the damage and fix it
+
+If sfc says it couldn't fix something, run this and then run sfc again.
+
+
+Working on another PC
+
+The other PC has to allow PowerShell remoting, and you need admin rights on it.
+
+```
+Enter-PSSession -ComputerName <PC name>
+```
+What it does: connects you to another PC. After this, every command runs over there and not on your own PC.
+- Enter: go in
+- `-`: joins the verb and the noun
+- PSSession: a PowerShell connection to another PC
+- -ComputerName: says the next part is the PC
+- `<PC name>`: the PC to connect to
+
+What to look for: the other PC's name shows in square brackets at the start of the line.
+
+```
+Exit-PSSession
+```
+What it does: brings you back to your own PC.
+- Exit: leave
+- `-`: joins the verb and the noun
+- PSSession: the PowerShell connection
+
+```
+Invoke-Command -ComputerName <PC name> -ScriptBlock { Get-Service -Name Spooler }
+```
+What it does: runs one command on another PC and shows you the answer.
+- Invoke: run it
+- `-`: joins the verb and the noun
+- Command: a command
+- -ComputerName: says the next part is the PC
+- `<PC name>`: the PC to run it on
+- -ScriptBlock: says the command to run comes next
+- `{ }`: curly brackets around that command
+- Get-Service: reads Windows services
+- -Name: only the one with this name
+- Spooler: the print spooler
+
+
+Active Directory accounts (on the domain controller)
+
+```
+New-ADUser -Name "Sandy User" -SamAccountName sandy
+```
+What it does: makes a new domain account. It has no password yet, so it starts switched off.
+- New: create
+- `-`: joins the verb and the noun
+- ADUser: a user account in Active Directory
+- -Name: says the next part is the full name
+- `"Sandy User"`: the full name, in quotes because of the space
+- -SamAccountName: says the next word is the sign-in name
+- sandy: what the person types to sign in
+
+```
+Set-ADAccountPassword -Identity sandy -Reset -NewPassword (Read-Host -AsSecureString)
+```
+What it does: sets a new password for a domain account. It waits for you to type one.
+- Set: change it
+- `-`: joins the verb and the noun
+- ADAccountPassword: the password on a domain account
+- -Identity: says the next part is the account
+- sandy: the account to change
+- -Reset: set a new one without knowing the old one
+- -NewPassword: says the new password comes next
+- `( )`: do the part inside the brackets first
+- Read-Host: wait for me to type something
+- -AsSecureString: hide what I type
+
+```
+Enable-ADAccount -Identity sandy
+```
+What it does: switches the domain account on. Do this after the password is set.
+- Enable: switch it on
+- `-`: joins the verb and the noun
+- ADAccount: an account in Active Directory
+- -Identity: says the next part is the account
+- sandy: the account to switch on
+
+```
+Disable-ADAccount -Identity sandy
+```
+What it does: switches the domain account off, for example when someone leaves.
+- Disable: switch it off
+- `-`: joins the verb and the noun
+- ADAccount: an account in Active Directory
+- -Identity: says the next part is the account
+- sandy: the account to switch off
+
+```
+Add-ADGroupMember -Identity <group> -Members sandy
+```
+What it does: puts a person in a domain group.
+- Add: put them in
+- `-`: joins the verb and the noun
+- ADGroupMember: the people in an Active Directory group
+- -Identity: says the next part is the group
+- `<group>`: the group's name
+- -Members: says who to add
+- sandy: the account to add
+
+```
+Get-ADUser sandy -Properties *
+```
+What it does: shows everything about one domain account.
+- Get: show me
+- `-`: joins the verb and the noun
+- ADUser: user accounts in Active Directory
+- sandy: the person's sign-in name
+- -Properties: which extra details to include
+- `*`: all of them
+
+```
+Search-ADAccount -LockedOut
+```
+What it does: lists every account that is locked right now.
+- Search: go and find
+- `-`: joins the verb and the noun
+- ADAccount: accounts in Active Directory
+- -LockedOut: only the locked ones
+
+```
+Unlock-ADAccount -Identity sandy
+```
+What it does: unlocks a locked domain account.
+- Unlock: take the lock off
+- `-`: joins the verb and the noun
+- ADAccount: an account in Active Directory
+- -Identity: says the next part is the account
+- sandy: the account to unlock
