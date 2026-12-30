@@ -1,0 +1,131 @@
+Az-900 Acess Groups and Policy RBAC 
+
+Resource groups may contain a VM, Nic, Hard drives setup for what you need this will likely have the same life cycle.
+You set access and rules once on the resource group, and everything inside picks them up. You don't do it machine by machine. It's also best to give access to an Entra group,
+not to one person at a time, same as in your labs.
+Access and policy are two different things
+
+	What it controls	Like in my labs
+Access (RBAC)	Who can do what, e.g. the database team can manage these disks	Entra roles and groups
+Azure Policy	What is allowed, e.g. VMs can only be built in Australia	Intune policies
+
+A budget warns you, but it doesn't stop you. It sends an alert when you reach the amount you set, and Azure keeps running and charging. This catches a lot of people out.
+
+Regions can be mixed, with a catch. One resource group can hold things from different regions. But a VM has to be in the same region as its own disks and network card.
+
+🐕 Alan has a key to the room, so he's allowed in. That's access. The sign on the wall says "no flamethrowers". That's policy.
+Alan brings one anyway, and Mutley confiscates it along with both of Alan's eyebrows. Having a key doesn't get you out of the rules.
+A company has ten projects, each in its own resource group. They ask you for two things:
+
+A. A contractor needs to manage the VMs for Project 3 only.
+B. Nobody in the whole company can build a VM outside Australia.
+
+For each one, would you use access or policy, and would you set it on the resource group or the subscription?
+
+A. The contractor: role-based access on Project 3's resource group ✅
+
+You'd put their account in an Entra group, then give that group a role such as Virtual Machine Contributor on Project 3's resource group. They can't touch the other nine projects.
+
+B. Australia only: policy ✅
+
+You set it once, on the subscription, and all ten resource groups pick it up, including any new ones. Azure has a ready-made policy for this called Allowed locations. 
+If the company had several subscriptions, you'd go one level up and set it on the management group.
+
+Easy way to choose the level: one project = resource group. Everything = subscription or higher.
+
+Regions and availability zones
+	What it is	What it protects you from
+Region	An area with one or more data centres, e.g. Australia East (NSW) or Australia Southeast (Victoria)	Using a second one covers you if a whole region goes down
+Availability zone	Separate data centres inside one region, each with its own power, cooling and network	Using more than one covers you if one data centre goes down
+
+Australia East has three zones, but not every region has them.
+
+The catch: Azure doesn't automatically spread your VMs around. If you build one VM, it sits in one place, and you have to set up the second one yourself.
+
+🐕 The analogy: Miss Silky keeps her crown jewels in three castles in the same town, each with its own moat and its own crocodiles. Alan plugs a toaster into the moat of castle one. 
+The lights go out, the crocodiles are crispy and Alan has no eyebrows left to lose. Castles two and three carry on as normal. But if a dragon burns down the whole town, 
+she needs a castle in another town.
+
+In plain terms: the castles are zones and the town is a region.
+
+🦆 
+
+Miss Silky's dog coat shop now has two VMs, so she thinks she's safe. Both are in zone 1 in Australia East, and zone 1 loses power.
+
+What happens to her shop, and what would you change?
+
+both VMs go down, though they're normally offline and not wiped. There are two ways to fix it:
+
+Fix	What it covers
+Second VM in another zone in Sydney	One data centre going down. Usually the first step.
+Second VM in another region, your Melbourne castle	The whole Sydney region going down. Costs more and is harder to set up.
+
+She'd also need a load balancer to send customers to whichever VM is still working.
+
+What the SLA gives you
+
+It promises an uptime percentage, and for VMs that depends on how you build:
+
+Setup	Uptime promise	Downtime allowed in 30 days
+One VM on premium disks	99.9%	About 43 minutes
+Two VMs in two zones	99.99%	About 4 minutes
+
+These figures come from older pages, so check Microsoft's current SLA before quoting them to anyone.
+
+What catches people out:
+
+If Microsoft misses it, you get a credit. That's normally a slice of that service's monthly fee, you have to claim it yourself, and lost sales aren't covered. learn.microsoft.com
+Don't count on a set repair time. The VM promise is about uptime, not how fast it's fixed.
+Planned maintenance is often left out of SLAs, as you guessed. learn.microsoft.com
+
+If two zones go out, a VM in the third keeps running. Losing all three is unlikely but possible, which is what the second region is for.
+
+My thought was MTTR, the average time to repair something. The business also sets its own target, the RTO: the longest it can afford to be down.
+
+🐕 The analogy: the crocodiles eat Alan's leg. The castle's agreement gives him 10% off next month's moat fee. It doesn't give him the leg back.
+
+In plain terms: the SLA refunds part of your bill. Your design is what keeps you running.
+
+A client runs their online shop on one VM. They tell you: "We don't need a second one. Microsoft has an SLA, so if it goes down on Boxing Day, they'll cover us."
+
+What would you tell them?  hope for the best prepare for the worst in this case have a backup just in case
+
+"The SLA might refund part of your Azure bill, but it won't cover your lost sales."
+
+The part that's specific to Azure is what "just in case" costs:
+
+Option	What it costs	How fast you're back
+Second VM running behind a load balancer	Two VMs, all the time	Almost straight away
+Second VM built but stopped	Mostly just its disk	Minutes, once someone starts it and sends customers to it
+Backup only	Backup storage	Often hours, while you restore it
+
+That's enough planning talk. Let's do something properly Azure that turns up in L2 tickets.
+
+Next: networks and NSGs
+
+You've already built most of this at home:
+
+In Azure	In your lab
+Virtual network (VNet)	LabNet
+Subnet	A smaller section of that network
+Network security group (NSG)	ufw on your Ubuntu server
+
+An NSG is a list of allow and deny rules, set on a subnet or on a VM's network card. Three things to know:
+
+Every rule has a priority number, and the lowest number is checked first.
+The first rule that matches wins. Azure stops looking after that.
+Anything coming in from the internet is blocked unless you allow it.
+
+🐕 The analogy: Mutley guards the gate with a numbered list and reads from the top. Line 100 says "bite anyone called Alan". Line 200 says "let Alan in, he's delivering pizza". Mutley never gets to line 200. Alan loses a buttock and the pizza is delicious.
+
+In plain terms: a deny with a lower number beats an allow with a higher one.
+
+🦆 An L2 ticket
+
+Sandy is in the office and can't connect to a VM with Remote Desktop, which uses port 3389. The VM is running. You open its NSG and see:
+
+Priority	Port	Source	Action
+100	3389	Any	Deny
+200	3389	Office IP address	Allow
+
+Why can't Sandy connect, and what would you change?
