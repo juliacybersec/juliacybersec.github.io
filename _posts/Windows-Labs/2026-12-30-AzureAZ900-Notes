@@ -129,3 +129,54 @@ Priority	Port	Source	Action
 200	3389	Office IP address	Allow
 
 Why can't Sandy connect, and what would you change?
+The Deny rule at priority 100 matches first. ⁠ Azure evaluates NSG rules in ascending priority order (lowest number = highest priority) and stops at the first match. 
+⁠ Since the priority-100 Deny has source "Any," it catches Sandy's traffic from the office IP before the priority-200 Allow rule is ever evaluated. ⁠
+
+Fix: Change the Allow rule's priority to a number lower than 100 (e.g., 50), so it's evaluated first and matches the office IP before the broad Deny. ⁠ Alternatively, raise the
+Deny rule's priority above 200, or narrow the Deny rule so it no longer matches port 3389 from the office IP. ⁠
+
+Azure reads the lowest number first, so it hits the deny at 100 and stops. It never gets to Sandy's allow rule at 200.
+
+Either of these works, and you only need one:
+
+Fix	Allow (office IP)	Deny (any)
+1. Move the allow up	200 → 50	stays at 100
+2. Move the deny down	stays at 200	100 → 300
+
+With the allow at 100 and the deny at 200, also works. You'd have to change them one at a time, because two inbound rules can't share a number.
+
+What to remember: the allow needs a lower number than the deny.
+
+The deny rule still matches Sandy after the fix. It just doesn't matter, because Azure has already let her in and stopped reading.
+
+🐕 In Mutley's terms: line 50 now says "let Sandy in". He opens the gate and stops reading. Alan turns up, isn't on line 50, and gets to line 100. There goes the other buttock.
+
+Two things for a real ticket
+You don't have to work it out by eye. Azure has a tool called IP flow verify, in Network Watcher, that tells you which rule is blocking the traffic.
+Never fix it by allowing 3389 from Any. That opens Remote Desktop to the whole internet, and attackers scan for it constantly.
+
+New VM, same problem. Sandy's in the office and can't use Remote Desktop:
+
+Priority	Port	Source	Action
+100			443		Any		Allow
+150			Any		Any		Deny
+200			3389	Office IP address	Allow
+
+Which rule is blocking her, and what number would you give her allow rule?
+Changing Sandy's rule to 50 is the right answer. It's one change and she's in.
+
+I'd leave out changing the priority of 100 to 200 and 200 to 100, because it would let Sandy in but take the website down. Here's what those rules would look like:
+
+Priority	Port	Source	Action
+100	3389	Office IP address	Allow
+150	Any	Any	Deny
+200	443	Any	Allow
+
+Customers use port 443. Azure would now reach the deny at 150 first, so none of them get through.
+
+So 150 is the rule that matters most here. It blocks every port, and it was the one stopping Sandy. Anything you want to let in has to sit above it, with a lower number. 
+The 443 rule was never in her way, because it only looks at port 443 and Sandy was on 3389.
+
+🐕 In Mutley's terms: line 150 says "bite everyone else". If you're not on the list above that line, you're dinner. Moving the customers to line 200 means Mutley eats the customers.
+
+Change only the rule you need to, and check what else relies on the others first.
