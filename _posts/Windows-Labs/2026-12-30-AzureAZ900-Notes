@@ -1,5 +1,9 @@
-Az-900 Acess Groups and Policy RBAC 
+Azure Az-900 Study Guide - 
 
+Analogy Note: Meet the team - Mutley is a super cool security dog that knows what his doing and he bites. Alan is the fool, an idiot that is constantly doing the wrong thing.
+Miss Silk is the narrator and Security Engineer observing everything.  Analogy's are a great way to learn so I hope it helps.
+
+Resource Groups, Access Groups and Policy RBAC 
 Resource groups may contain a VM, Nic, Hard drives setup for what you need this will likely have the same life cycle.
 You set access and rules once on the resource group, and everything inside picks them up. You don't do it machine by machine. It's also best to give access to an Entra group,
 not to one person at a time, same as in your labs.
@@ -42,7 +46,7 @@ Australia East has three zones, but not every region has them.
 
 The catch: Azure doesn't automatically spread your VMs around. If you build one VM, it sits in one place, and you have to set up the second one yourself.
 
-🐕 The analogy: Miss Silky keeps her crown jewels in three castles in the same town, each with its own moat and its own crocodiles. Alan plugs a toaster into the moat of castle one. 
+🐕 The analogy: Miss Silk keeps her crown jewels in three castles in the same town, each with its own moat and its own crocodiles. Alan plugs a toaster into the moat of castle one. 
 The lights go out, the crocodiles are crispy and Alan has no eyebrows left to lose. Castles two and three carry on as normal. But if a dragon burns down the whole town, 
 she needs a castle in another town.
 
@@ -50,7 +54,7 @@ In plain terms: the castles are zones and the town is a region.
 
 🦆 
 
-Miss Silky's dog coat shop now has two VMs, so she thinks she's safe. Both are in zone 1 in Australia East, and zone 1 loses power.
+Miss Silk's dog coat shop now has two VMs, so she thinks she's safe. Both are in zone 1 in Australia East, and zone 1 loses power.
 
 What happens to her shop, and what would you change?
 
@@ -99,16 +103,14 @@ Second VM running behind a load balancer	Two VMs, all the time	Almost straight a
 Second VM built but stopped	Mostly just its disk	Minutes, once someone starts it and sends customers to it
 Backup only	Backup storage	Often hours, while you restore it
 
-That's enough planning talk. Let's do something properly Azure that turns up in L2 tickets.
-
 Next: networks and NSGs
 
-You've already built most of this at home:
+I have already built most of this in my labs at home:
 
-In Azure	In your lab
-Virtual network (VNet)	LabNet
-Subnet	A smaller section of that network
-Network security group (NSG)	ufw on your Ubuntu server
+In Azure								In your lab
+Virtual network (VNet)					LabNet
+Subnet									A smaller section of that network
+Network security group (NSG)			ufw on my Ubuntu server
 
 An NSG is a list of allow and deny rules, set on a subnet or on a VM's network card. Three things to know:
 
@@ -116,7 +118,8 @@ Every rule has a priority number, and the lowest number is checked first.
 The first rule that matches wins. Azure stops looking after that.
 Anything coming in from the internet is blocked unless you allow it.
 
-🐕 The analogy: Mutley guards the gate with a numbered list and reads from the top. Line 100 says "bite anyone called Alan". Line 200 says "let Alan in, he's delivering pizza". Mutley never gets to line 200. Alan loses a buttock and the pizza is delicious.
+🐕 The analogy: Mutley guards the gate with a numbered list and reads from the top. Line 100 says "bite anyone called Alan". Line 200 says "let Alan in, he's delivering pizza".
+Mutley never gets to line 200. Alan loses a buttock and the pizza is delicious.
 
 In plain terms: a deny with a lower number beats an allow with a higher one.
 
@@ -180,3 +183,176 @@ The 443 rule was never in her way, because it only looks at port 443 and Sandy w
 🐕 In Mutley's terms: line 150 says "bite everyone else". If you're not on the list above that line, you're dinner. Moving the customers to line 200 means Mutley eats the customers.
 
 Change only the rule you need to, and check what else relies on the others first.
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Session 1, part 1: Azure Bastion
+
+Bastion isn't named on the AZ-900 list, but it's useful for L2 and it's quick.
+
+The problem: opening port 3389 to the internet lets anyone try to log in to your VM.
+
+The fix: Bastion sits inside your virtual network. You connect to Bastion through the Azure portal over HTTPS (443), and Bastion connects to the VM on its private address. 
+The VM needs no public IP address.
+
+🐕 Alan left the VM's front door on the main street, and strangers kept trying the handle. Miss Silky bricked it up. Now everyone goes through Mutley's guardhouse. He checks your ID, then 
+walks you down a private tunnel. Alan tried climbing the bricks, and his fingernails are still in them.
+
+In plain terms: Bastion gives you RDP or SSH to a VM without exposing it to the internet.
+
+🎫 Ticket Sandy connects through Bastion, but she can't reach her VM. Its NSG has these inbound rules:
+
+Priority		Rule
+100			Allow 443 from anywhere
+150			Deny everything
+200			Allow 3389 from the Bastion subnet
+
+Which one rule would you change, and what would you change it to?
+
+Part 2: peering, VPN Gateway and ExpressRoute.
+Correct. At 50, Azure reaches Sandy's allow rule before the deny at 150, leave the other two rules alone. Any free number below 150 would work. 
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+📍 Session 1, part 2: connecting networks
+
+A virtual network (VNet) is closed off by default. There are three main ways to connect one to something else:
+
+Option					What it connects									How it travels
+VNet peering		One Azure VNet to another						Microsoft's own private network
+VPN Gateway			An office, or one person's laptop, to Azure		An encrypted tunnel over the public internet
+ExpressRoute		An office or data centre to Azure				A private line through a telecom provider, not the internet
+
+Two VPN types to know:
+
+Site-to-site: a whole office connects, all the time.
+Point-to-site: one device connects, such as someone working from home.
+
+One catch with peering: the two networks can't use overlapping IP ranges. If both use 10.0.0.0/16, they won't peer.
+
+The trade-off: a VPN is cheaper and quicker to set up. ExpressRoute costs more and takes longer to arrange, but its speed is steadier because it doesn't share the internet.
+
+🐕 Peering is a door between two of Mutley's own yards. VPN Gateway is an armoured tunnel under a public road, where you can hear strangers scratching at the walls. ExpressRoute is Miss Silky's private road. Alan tried to save money by running across the public road with no tunnel, and he's now in several postcodes.
+
+In plain terms: peering joins Azure to Azure, VPN goes over the internet, and ExpressRoute stays off it.
+ExpressRoute is right, for the right reasons: a private line, through a provider, that stays off the internet.
+
+Note: site-to-site isn't part of ExpressRoute. It's a type of VPN, so it goes over the internet. Both can stay connected all the time, which is why they're easy to blur:
+
+Site-to-site VPN: always on, encrypted, over the internet
+ExpressRoute: always on, over a private line
+
+Worth knowing for security: ExpressRoute is private, but it isn't encrypted by default. For medical scans, recommend adding encryption too. A private line helps with privacy rules,
+but doesn't meet them all by itself.
+
+📍 Session 1, part 3: DNS and endpoints
+
+Azure DNS hosts your domain's DNS records in Azure. It does the same job as the DNS you know, but Microsoft runs the servers. A private DNS zone does this for names that only work inside your virtual networks.
+
+An endpoint is the address you use to reach a service, such as a storage account:
+
+Type	Address	Who can reach it
+Public endpoint	A public IP	The internet can reach it, though you still need permission to get in
+Private endpoint	A private IP inside your VNet	Only your VNet and networks connected to it
+
+The catch: adding a private endpoint doesn't close the public one. You have to turn off public access separately.
+
+🐕 Miss Silky built a secret side door to the treat vault, with Mutley on guard. Lovely. But Alan never locked the front door, so strangers wandered in off the street.
+Mutley dealt with them, and the carpet had to be replaced.
+
+In plain terms: a private endpoint gives a service a private address in your network, and you turn off public access as its own step.
+
+🎫 Ticket
+
+A company keeps payroll files in an Azure storage account. They added a private endpoint last week, and their VMs use it without problems. Today, an auditor at home, not on the VPN, could still reach the storage account's sign-in from the internet.
+
+What did they forget to do? They forgot to close off the public end point which is a seperate step that needs to be done after the Private endpoint a private ip created inside the VNet.
+The fix in Azure: on the storage account, open Networking and disable public network access. First check that nothing else relies on the public address, or you'll fix one ticket and create 
+three more.
+
+🎫 Next Ticket
+
+A hospital wants to connect its data centre to Azure. It moves large medical scans all day, needs steady speed, and its policy says the traffic must not cross the public internet.
+Budget isn't a problem.
+
+Which of the three would you recommend, and why?
+ExpressRoute: a private line, through a provider, that stays off the internet.
+site-to-site isn't part of ExpressRoute. It's a type of VPN, so it goes over the internet. Both can stay connected all the time, which is why they're easy to blur:
+Site-to-site VPN: always on, encrypted, over the internet
+ExpressRoute: always on, over a private line
+Worth knowing for security: ExpressRoute is private, but it isn't encrypted by default. For medical scans, I'd recommend adding encryption too. A private line helps with privacy rules, 
+but doesn't meet them all by itself.
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Session 2, part 1: virtual machine options
+
+What a VM needs: a resource group, a virtual network and subnet, a network card and a disk. A public IP is optional, and with Bastion you can skip it.
+
+Option	What it's for
+Single VM	One server you manage yourself, including its Windows updates
+Availability set	Spreads your VMs across different racks in one data centre, so one hardware fault doesn't take them all down
+Scale set	A group of matching VMs that can grow when it's busy and shrink when it's quiet
+Azure Virtual Desktop	Windows desktops and apps that run in Azure, and people connect from their own device
+
+Easy to mix up: an availability set protects against a rack failing. An availability zone protects against a whole data centre failing.
+
+🐕 A scale set is Mutley cloning himself when the crowd gets big, then the clones go home. An availability set is keeping the clones in separate kennels, so when Alan burns 
+one down making toast, the others are only lightly smoked.
+
+🎫 ticket
+
+A company has 200 contractors starting Monday, all using their own laptops. Each needs a company Windows desktop with the company apps, and company files shouldn't be stored 
+on their laptops.
+
+Which option would you recommend, and why? Azure Virtual Desktop is right, and so is needing central storage for the files. 
+In Azure that's often Azure Files, which is a shared drive in the cloud.
+It doesn't have to be 200 VMs. Azure Virtual Desktop can let several people share one Windows VM, each with their own desktop. So 200 contractors might need only a couple of dozen VMs,
+depending on how heavy the apps are.
+It's the laptops that shouldn't hold the files. The work happens in Azure and the laptop mostly just shows the screen. You'd also block copying files across to it, because that's a 
+separate setting.
+Session 2, part 2: running apps without managing a whole server
+Option	What it is	Good for
+VM	A whole computer you look after	Older apps, or when you need full control
+Container	An app packed with everything it needs, but without its own full operating system	Apps that must start fast and run the same anywhere
+Web app (App Service)	You supply the website, Microsoft looks after the server	Websites and online portals
+Function	A small piece of code that runs when something triggers it	Short, occasional jobs
+
+As you go down the list from VM to function, you generally manage less yourself.
+
+🐕 A VM is buying Mutley a whole house. A container is his travel crate, with his bed, bowl and favourite femur packed inside. A web app is a kennel hotel that does the cleaning.
+A function is Mutley asleep until the doorbell rings: he bites Alan once, then goes straight back to sleep, and you only pay for the bite.
+
+In plain terms: a function runs only when triggered, and on the pay-per-use plan you pay only when it runs.
+
+🎫 Your ticket
+
+An online shop gets about 20 customer photos a day. Each time one is uploaded, it needs to be shrunk to a smaller size, which takes about 3 seconds. They currently run a VM
+all day and night just for this, and the boss is unhappy with the bill.
+It works out at 20 photos × 3 seconds, so about one minute of work a day, while they pay for all 24 hours. The function is triggered by the upload, does its job and stops,
+and there's no server for anyone to patch.
+
+This is also what serverless means, which is on the AZ-900 list. There's still a server somewhere, but Microsoft looks after it and you never see it.
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Session 3, part 1: types of storage
+
+Most Azure storage lives in a storage account, which is the container that holds it all. These are the types to know:
+
+Type	What it holds	Example
+Blob	Any kind of file, in huge amounts, usually used by apps	Photos, videos, backups, logs
+Files	A shared drive people can map, like a file server	The team's S: drive
+Queue	Short messages waiting to be processed	"Photo 14 needs shrinking"
+Table	Simple rows of data, without a full database	A list of devices and their details
+Disk	A VM's hard drive	The C: drive on an Azure VM
+
+Disks are the odd one out: you normally create them with the VM, not inside a storage account you manage.
+
+🐕 Blob is Mutley's giant bone pit, where anything gets thrown in. Files is the shared fridge everyone can open. Queue is the line of burglars waiting their turn to be bitten. 
+Table is his neat list of who he's bitten and where. Disk is the bone he's chewing right now. Alan put his lunch in the bone pit and went in after it. We now store Alan as a blob.
+
+In plain terms: blob is for apps and bulk files, and Azure Files is for people who need a shared drive.
+
+🎫 Your ticket
+
+A company is getting rid of its old file server. Staff open their documents from a mapped S: drive, and the manager wants them to keep working exactly the same way after the move to Azure.
+
+Which storage type would you use, and why?
+
+
+What would you replace the VM with, and why?
+
