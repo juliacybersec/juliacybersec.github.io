@@ -333,12 +333,12 @@ Session 3, part 1: types of storage
 
 Most Azure storage lives in a storage account, which is the container that holds it all. These are the types to know:
 
-Type	What it holds	Example
-Blob	Any kind of file, in huge amounts, usually used by apps	Photos, videos, backups, logs
-Files	A shared drive people can map, like a file server	The team's S: drive
-Queue	Short messages waiting to be processed	"Photo 14 needs shrinking"
-Table	Simple rows of data, without a full database	A list of devices and their details
-Disk	A VM's hard drive	The C: drive on an Azure VM
+	Type			What it holds	Example
+	Blob			Any kind of file, in huge amounts, usually used by apps	Photos, videos, backups, logs
+	Files			A shared drive people can map, like a file server	The team's S: drive
+	Queue			Short messages waiting to be processed	"Photo 14 needs shrinking"
+	Table			Simple rows of data, without a full database	A list of devices and their details
+	Disk			A VM's hard drive	The C: drive on an Azure VM
 
 Disks are the odd one out: you normally create them with the VM, not inside a storage account you manage.
 
@@ -352,7 +352,183 @@ In plain terms: blob is for apps and bulk files, and Azure Files is for people w
 A company is getting rid of its old file server. Staff open their documents from a mapped S: drive, and the manager wants them to keep working exactly the same way after the move to Azure.
 
 Which storage type would you use, and why?
-
+Azure file is the answer its a shared drice the whole team can map.
 
 What would you replace the VM with, and why?
 
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Session 3, part 2: redundancy and tiers
+Redundancy: how many places your data is kept
+
+In everyday speech, "redundant" means no longer needed. In Azure it means spare copies, so one failure doesn't lose your data.
+
+Option	Where the copies are	What it survives
+LRS (locally redundant)	One datacentre	A dead drive, server or rack
+ZRS (zone redundant)	At least three zones, same region	Losing a whole zone
+GRS (geo redundant)	One datacentre, plus a second region	Losing a whole region
+GZRS (both)	Several zones, plus a second region	Losing a zone or a region
+
+Memory trick: L = local, Z = zones, G = geographic.
+
+Redundancy isn't backup. If Alan deletes a file, it's deleted from every copy.
+
+Tiers: how often you open the data
+
+These are the main tiers for blob storage. As you go down, storing gets cheaper but opening files costs more.
+
+Tier					Use it for	Minimum stay
+Hot						Files used all the time	None
+Cool					Files opened now and then	30 days
+Cold					Files rarely opened, but needed quickly	90 days
+Archive					Files kept "just in case"	180 days
+Archive is offline. 	Getting a file back can take up to 15 hours. learn.microsoft.com
+Leaving early costs money.	 You pay a fee if you delete or move a file before its minimum stay is up. learn.microsoft.com
+
+🐕 Mutley keeps spare copies of Alan's severed hand. LRS is three hands in one freezer. ZRS is a hand in each of three freezers across town. GRS adds more hands in another state. Hot is the hand he's chewing now, and Archive is one buried so deep it takes him 15 hours to dig up.
+
+In plain terms: redundancy is about surviving a failure, and tiers are about cost.
+
+🎫 Your ticket
+
+A medical clinic must keep old patient scans for 7 years. Almost nobody opens them, and waiting a day to get one back is fine. The manager wants the lowest storage cost.
+
+Which tier would you use, and why?
+
+📍 What's left in Session 3
+Part 2: this tier ticket, then one on redundancy
+Part 3: moving files into Azure
+Tier: Archive. Scans kept for 7 years are well past the 180-day minimum, so no early fee applies.
+Redundancy: geo-redundant (GRS). patient records should survive losing a whole region.
+
+One exam trap: using "both" (GZRS). It sounds safest, but Archive doesn't work with ZRS or GZRS. So for this clinic, GRS is the one to pick. learn.microsoft.com
+In real life, you'd also check that the second region meets the clinic's rules on where patient data can be kept.
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Session 3, part 3: moving files into Azure
+
+AZ-900 expects you to know five tools: learn.microsoft.com
+
+Tool	What it is	Use it when
+AzCopy	A command-line copy tool	You want fast or scripted copying
+Storage Explorer	A desktop app with folders you click through	You want to drag and drop a few files
+Azure File Sync	Keeps Windows file servers and an Azure file share matched	You're keeping a server in the office
+Azure Migrate	Finds, assesses and moves whole servers	You're moving servers, not just files
+Data Box	A tough storage device Microsoft posts to you	There's too much data for your internet link
+
+More on two of them:
+
+File Sync: cloud tiering can keep only the popular files on the server. The rest sit in Azure, but staff still see every file in the folder. learn.microsoft.com
+Data Box: you copy your data onto it and post it back, then Microsoft loads it into Azure. The current models hold 120 TB or 525 TB. learn.microsoft.com
+
+🐕 Mutley is moving his bone collection. AzCopy is a bone cannon. Storage Explorer is carrying them over one at a time. File Sync is two bone pits joined by magic, 
+so a bone dropped in one appears in the other. Azure Migrate is moving the whole kennel. Data Box is an armoured crate in the post. 
+Alan climbed inside to save on airfare and arrived in several pieces.
+
+In plain terms: choose by what you're moving, how much there is, and whether the old server is staying.
+
+🎫 Your ticket
+
+A mining company has 100 TB of survey files at a remote site with very slow internet. Uploading would take many months. They need it all in Azure within a few weeks, as a one-off move.
+
+Which tool would you use, and why?
+Data Box is right ✅, and the 120 TB model fits their 100 TB. You also gave the reason that matters: the internet link is too slow.
+Note: GZRS doesn't work with Archive, and Azure Migrate vs Data Box.
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Session 4, part 1: IaaS, PaaS and SaaS
+
+These three names describe how much of the work you hand to Microsoft.
+
+Type	What you get	Example
+IaaS (infrastructure)	A machine you run yourself	Azure VM
+PaaS (platform)	A ready-made place to run your app or database	Azure web app, Azure SQL Database
+SaaS (software)	Finished software you just sign in to	Microsoft 365
+Who looks after what
+
+This split is called the shared responsibility model.
+
+Job	IaaS	PaaS	SaaS
+Building, hardware, physical network	Microsoft	Microsoft	Microsoft
+Patching the operating system	You	Microsoft	Microsoft
+The application	You	Shared	Microsoft
+Your data, accounts and devices	You	You	You
+
+The row to remember is the last one. Your data, accounts and devices are always yours to protect, whichever type you use.
+
+🐕 IaaS is renting an empty kennel: Mutley brings his own bed, locks and guard duty. PaaS is a serviced kennel: he only brings his bones. SaaS is a luxury dog hotel where
+everything's done for him. But if Alan hands his room key to a burglar, the hotel isn't to blame for his missing leg.
+
+In plain terms: the further you go from IaaS to SaaS, the more Microsoft does, but protecting your data and accounts never leaves you.
+
+🎫 Your ticket
+
+A company runs its booking system on an Azure VM. Attackers got in through a Windows hole that had a patch available three months ago, but nobody installed it. 
+The manager says: "It's in Microsoft's cloud, so this is Microsoft's fault."
+
+Is the manager right? Why or why not?
+The manager is wrong. On a VM, the company has to make sure Windows gets patched. running it after hours is what a good sysadmin does, and it's called a maintenance window.
+
+It isn't always up to you. It is on a VM (IaaS). With PaaS and SaaS, Microsoft patches the operating system.
+The 5-day deadline is Intune, not Entra.  Intune's update rings are for staff PCs. For servers on Azure VMs, the tool is Azure Update Manager.
+Microsoft can install the patches for you, but only if someone sets that up. Choosing the settings and checking it worked is still the company's job.
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+📍 Session 4, part 2: public, private and hybrid cloud
+
+Model	What it is	Good for
+Public	Microsoft's datacentres, shared by many customers	Growing quickly, with no hardware to buy
+Private	Cloud used by one organisation only, in its own building or hosted for it	Strict control, or special rules
+Hybrid	Public and private joined together	Keeping some systems on site and using Azure for the rest
+
+Two things that catch people out:
+Public doesn't mean open to the public. The hardware is shared, but each customer's data is kept separate.
+Multi-cloud isn't the same as hybrid. Multi-cloud means using two or more providers, such as Azure and AWS.
+
+You already know what joins a hybrid setup together: a site-to-site VPN (encrypted, over the internet) or ExpressRoute (a private line through a provider).
+
+🐕 Public is a big dog hotel: lots of guests, but every room has its own lock. Private is Mutley's own castle, where he pays for every brick.
+Hybrid is the castle with a tunnel to the hotel. Alan thought "public" meant he could walk into any room. 
+
+In plain terms: public is shared, private is yours alone, and hybrid connects the two.
+
+🎫 Your ticket
+
+A local council has an old records system that must stay in its own building. Its website crashes every time rates notices go out, because thousands of people log on at once. The council doesn't want to buy more servers for a few busy days a year.
+
+Which cloud model would you suggest, and what would go where?
+Hybrid is right ✅, and so is the split: records stay in the building, the website moves, and a site-to-site VPN joins them if the website needs to look anything up.
+
+The website moves to the public cloud (Azure). "Hybrid" is the name for the whole setup, both halves joined together.
+
+What they need for the busy days- Azure can do that for them with autoscale: it adds copies of the website when it gets busy and removes them afterwards.
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Session 4, part 3: the benefits of cloud
+
+You've already covered high availability and paying for what you use, so here are the other words the exam likes:
+
+Word					What it means
+Scalability			You can add more power when you need it
+Elasticity			It grows and shrinks by itself as demand changes
+Reliability			It keeps working, or recovers, when something fails
+Predictability		You can forecast performance and cost
+Governance			You can set rules and check they're followed, such as "Australia only"
+Manageability		You can run it from the portal, scripts or templates, with alerts
+
+The council website is elasticity, because it shrinks again after rates week.
+
+Two ways to scale
+Way	What you do	Example
+Scale up (vertical)	Make the same machine bigger	More CPU and memory in one VM
+Scale out (horizontal)	Add more machines	Going from 1 web server to 5
+
+Scaling up usually means a restart, so plan it for after hours. Scaling out normally doesn't interrupt anyone.
+
+🐕 Burglars are coming. Scaling up is feeding Mutley until he's the size of a horse. Scaling out is getting four more Mutleys. Elasticity is the extra Mutleys vanishing
+once the burglars are eaten. Alan tried to scale himself up and got stuck in the dog door. Mutley ate the half that was inside.
+
+In plain terms: up means a bigger machine, and out means more machines.
+
+🎫ticket
+
+A company's payroll program runs on one VM and crawls at the end of every month because it runs out of memory. The software maker says it can only run on one machine.
+Would you scale up or scale out, and what would you warn the payroll team about first?
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
