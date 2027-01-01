@@ -522,7 +522,7 @@ Scale out (horizontal)	Add more machines	Going from 1 web server to 5
 Scaling up usually means a restart, so plan it for after hours. Scaling out normally doesn't interrupt anyone.
 
 🐕 Burglars are coming. Scaling up is feeding Mutley until he's the size of a horse. Scaling out is getting four more Mutleys. Elasticity is the extra Mutleys vanishing
-once the burglars are eaten. Alan tried to scale himself up and got stuck in the dog door. Mutley ate the half that was inside.
+once the burglars are eaten. Alan tried to scale himself up and got stuck in the dog door. Mutley ate the half that was inside.'
 
 In plain terms: up means a bigger machine, and out means more machines.
 
@@ -530,5 +530,89 @@ In plain terms: up means a bigger machine, and out means more machines.
 
 A company's payroll program runs on one VM and crawls at the end of every month because it runs out of memory. The software maker says it can only run on one machine.
 Would you scale up or scale out, and what would you warn the payroll team about first?
+Scale up the VM needs more memory not more VMs. More VMs wouldn't help a program that can only use one, so you make that one bigger. 
+
+
+Resizing a VM restarts it. You'd do it after hours, never in the middle of a pay run.
+The exam also uses other names. Scaling up is vertical scaling, and scaling out is horizontal scaling.
 
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Session 5, part 1: Entra ID or Entra Domain Services
+
+The names are similar, but they do different jobs:
+
+Entra ID is used in my Microsoft labs. It handles modern cloud sign-ins, like Microsoft 365 and web apps.
+Entra Domain Services gives you the older features like a built on DC01: domain join, Group Policy, Kerberos and LDAP. 
+The difference is that Microsoft runs and patches the domain controllers for you.
+
+Memory trick: if it has Domain in the name, think of DC01, but with Microsoft looking after it.
+
+Mutley only accepts old-style paper tickets stamped with his special ink. Alan the Fool waves a shiny new phone pass at him and loses three fingers.
+Miss Silky doesn't retrain Mutley. She hires a ticket booth that prints the old paper tickets, and the booth company does all the maintenance.
+
+In plain terms: Entra Domain Services lets old programs that need a traditional domain work in Azure, without you running the domain controllers.
+
+Your ticket
+
+A company is closing its server room and moving to Azure. Staff already sign in to Microsoft 365 with Entra ID. One old stock program only works with Kerberos
+and a domain-joined server, and it can't be rewritten. The IT team is two people, and they don't want to build or patch domain controllers.
+
+What would you use for the old stock program, and why? the old program gets the domain it needs, and nobody on that two-person team has to build or patch a domain controller.
+
+Microsoft patches the domain controllers only. The stock program's own server is still the company's VM, so the IT team still patches that one. It's the same shared responsibility.
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Session 5, part 2: letting outside people in
+
+Microsoft calls this Entra External ID. It covers two kinds of outsiders:
+
+Business guests (B2B): people you work with, like a supplier. You invite them, and they sign in with their own work account. You control what they can open, and their own company
+looks after their password.
+Customers (B2C): members of the public using your app or website. They sign up themselves, often with an email address or a Google account. They're kept separate from your staff.
+
+Memory trick: the last letter tells you who it is. B2B is a business, and B2C is a customer.
+
+A visiting tradie shows Mutley his own company badge. Mutley sniffs it, stamps a visitor pass with his special ink and lets him into one room only. 
+Alan the Fool hands the next tradie a full staff key instead. Mutley bites off the hand holding it, and it scuttles down the hallway still clutching the key.
+
+In plain terms: guests use their own account to reach only what you share, so you never create a staff login for them.
+
+Your ticket
+
+A building company has two requests. An architect from another firm needs to open the plans for one project. The company is also launching a website where thousands of 
+home owners will sign in to track their builds. Alan wants to create a staff account for every one of them.
+
+Which type would you use for the architect, which for the home owners, and what's wrong with Alan's idea? This is a bad idea and the architect and home owners need to be seperate.
+First the architect would be invited to create an account and the customers would go to the website and sign in using their gmail or own email account. It would be better if they were not mi
+xed as we dont want the customers to see the buisness side of things. 
+The architect doesn't sign up. You invite them, and they accept using the work account they already have. Only the home owners sign themselves up.
+
+What else is wrong with Alan's idea
+Staff accounts often come with access that outsiders should never have.
+Your IT team would be resetting passwords for thousands of strangers.
+If the architect leaves their firm, a staff account you made for them keeps working. With a guest invite, their access stops once their firm turns off their work account.
+You'd still remove the guest as a tidy-up.
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Session 5, part 3: defence in depth in Azure
+
+Idea from Security+: layers, so one failure doesn't lose everything. AZ-900 wants the layers in order, from the outside in:
+
+Physical: Microsoft's buildings, guards and locks
+Identity and access: Entra ID, MFA, Conditional Access
+Perimeter: DDoS Protection, Azure Firewall
+Network: NSGs, private endpoints
+Compute: patched VMs, malware protection
+Application: secure code, no passwords left in it
+Data: encryption, and limits on who can read it
+
+Memory trick: Please Invite Princess, Not Clueless Alan's Dog.
+
+A burglar steals Alan's key and strolls through the front door. Mutley takes an arm at the next gate, a leg at the one after, and by the payroll safe the burglar is just a hat, 
+rolling along and looking worried.
+In plain terms: when one layer fails, the next one should still stop or slow the attacker.
+
+Your ticket
+
+Alan falls for a phishing email. He gives away his password and approves the MFA prompt, so the attacker is now signed in as Alan. They want to get onto the payroll VM 
+and copy the payroll data.
+
+The identity layer has failed. Pick two other layers that could still stop the attacker. What would you have in place at each one? 
