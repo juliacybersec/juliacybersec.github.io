@@ -616,3 +616,199 @@ Alan falls for a phishing email. He gives away his password and approves the MFA
 and copy the payroll data.
 
 The identity layer has failed. Pick two other layers that could still stop the attacker. What would you have in place at each one? 
+signing in as Alan doesn't give the attacker the payroll VM. MFA and passwords check who you are. Role-based access decides what you can touch. If Alan has no role on that VM, a stolen login won't open it.
+
+other layers:
+Network ✅ NSG rules that only allow payroll staff's route in. This and compute are the strongest answers here.
+Compute ✅ Patching and malware protection make the VM harder to break into.
+Perimeter ✅ It helps, but it's weaker here because the attacker looks like a real user.
+Data, one fix: encryption doesn't control who gets into a VM. It protects files if they're stolen. If Alan has permission to read a file, it opens for the attacker too.
+Conditional Access ✅ Requiring a company-managed device could have stopped this sign-in, even with MFA approved.
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Session 5, part 4: Defender for Cloud
+
+It does two main jobs:
+
+Job	What it does	Cost
+Posture management (CSPM)	Finds weak settings, recommends fixes and gives you a secure score	The foundational plan is free
+Workload protection (CWPP)	Watches VMs, storage and databases, and alerts you to attacks	Paid plans
+Secure score: the higher it is, the lower your risk. learn.microsoft.com
+Not just Azure: AWS, Google Cloud and on-premises machines can be covered too. learn.microsoft.com
+Recent change: since 27 October 2026, new Azure subscriptions start with the free plan switched off, so older videos may say it's automatic. learn.microsoft.com
+Not the same as your Lab 28: Defender for Business protects laptops and phones. Defender for Cloud protects cloud resources and servers.
+
+Memory trick: Posture = Prevent. Workload = Watch.
+
+🐕 By day, Mutley inspects the castle with a clipboard: "Window open. Drawbridge rotten. Alan asleep in the cannon. Score: 31%." By night, he drops the clipboard and bites whoever climbs in.
+Someone also lit the cannon, so the score has gone up.
+
+In plain terms: one half finds your weak spots before an attack, and the other tells you when one is happening.
+
+🎫 Your ticket
+
+A small company has servers in Azure and AWS. The boss wants two things:
+
+A list of weak security settings to fix, for free
+An alert if someone attacks a server 
+Which half of Defender for Cloud does each job, and will it cover the AWS servers? 
+Posture management for finding the weakness and the free list of fixes, and paid workload protection for the attack alerts as someone would 
+need to go through and check alerts or setup and identify attack alerts from normal
+work type normal alerts. 
+The AWS servers: yes, both halves can cover them once you connect the AWS account. That was the third part of the ticket.
+Why it's paid: you're paying for Microsoft's software to detect attacks automatically. Microsoft's staff don't sit and watch as part of it. 
+The company's own IT or security team still checks the alerts, and you're right that some will just be staff doing normal work.
+You'd swap a software bill for staff time, though. Someone has to build the rules, keep them current and cover nights and weekends. That's why small companies often pay for the tool or an outside security provider.
+
+Your $10,000 figure is spot on. Business Premium costs $32.90 per user a month before GST, so 25 staff comes to about $9,870 a year. That also covers Office, email and Defender, not just Entra and Intune. precisionit
+
+Do companies use both Azure and AWS? More than you'd think, especially large ones. In one 2026 survey, 88% used more than one cloud provider, though small businesses usually pick one. Common reasons: flexera
+
+They bought a company that uses the other one
+Different teams chose different clouds
+An app only runs on one of them, or runs better there
+Staff use Microsoft 365, but the website or app runs on AWS. This one is very common
+
+Do they work together well? Reasonably, but you have to connect them yourself:
+
+Logins: staff can sign in to AWS with their Entra account
+Network: a site-to-site VPN can join the two
+Security: Defender for Cloud can watch both
+
+The hard part is running two portals, two sets of permissions and two bills. Moving data between them usually costs money too.
+
+Which is more popular in Australia? I couldn't find a current Australian split I'd trust. Worldwide, AWS has about 28% and Azure about 20%. Azure does appeal to the Australian public
+sector, partly because of its Canberra region. tech-insider +2
+For L2 roles, Azure is still the better one to learn first, because it sits alongside the Microsoft 365, Entra and Intune work you've already done.
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Session 6, part 1: what makes the bill go up
+What	Costs more when
+Size and type	The VM is bigger, or the storage is faster
+Time running	It's left on overnight and at weekends
+Region	Prices differ between locations
+Data leaving Azure	You send a lot out. Data coming in is generally free
+How you pay	Pay-as-you-go is dearest. Committing to 1 or 3 years is cheaper
+
+The trap that catches people: there are two kinds of "off".
+
+Stopped: you shut it down from inside Windows. You still pay for the VM, because Azure is holding the hardware for you. learn.microsoft.com
+Stopped (deallocated): you press Stop in the Azure portal. Azure takes the hardware back, so the VM charge ends. The disk still costs money, because your files are still stored. 
+learn.microsoft.com
+
+Memory trick: Stopped = asleep in the hotel room. Deallocated = checked out. You still pay for the suitcase you left at the desk.
+
+🐕 Alan fell asleep in the hotel and thought that meant he'd stopped paying. Six weeks later, Mutley arrived to collect. Alan was short, so Mutley took the difference in toes.
+
+In plain terms: turning a VM off in Windows doesn't stop the bill. You have to stop it in Azure.
+
+🎫 Your ticket
+
+Alan shut down a test VM on Friday using the Windows Start menu. On Monday the manager is angry, because it was charged for all weekend. You stop it properly, but a small charge still shows up the next day.
+What did Alan do wrong, and why is there still a small charge? The rental car is a great analogy, and your weekly rate fits too. In Azure that's a reservation: you commit to 1 or 3 years and get a cheaper price.
+
+Two fixes:
+Alan doesn't need to put in a request. Returning the car is one click: Stop in the Azure portal. He isn't decommissioning it either. The VM and its files are still there on Monday, 
+and he presses Start.
+The small charge is the disk. You've returned the car, but your suitcases are still in the hire company's locker, and they charge for the locker.
+
+The one I remember is pay-as-you-go, or consumption-based. Alan was already on it. The catch is that for a VM, "using it" means having it, not driving it.
+
+Azure can also do this for you: auto-shutdown stops and deallocates a VM at a set time each night.
+Dont let fools use your tech so Alan should never have had this responsibility 
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Session 6, part 2: keeping the bill under control
+Tool	What it does	When you use it
+Pricing calculator	Estimates the cost of something you haven't built yet	Before
+Cost Management	Shows what you're spending and where	During
+Budget	Sends an alert when spending reaches an amount you set	During
+Tags	Labels you put on resources, such as Department: Payroll	Sorting the bill
+
+Two exam traps:
+
+A budget only warns you. It doesn't turn anything off by itself.
+Tags aren't passed down. Tagging a resource group doesn't tag the things inside it, unless you set up an Azure Policy to do that.
+
+Memory trick: calculator guesses, budget barks, tags tell you whose it is.
+
+🐕 Miss Silky gives Alan a $50 budget for the butcher. At $40, Mutley barks. At $50, he barks louder. Alan keeps buying sausages, because barking isn't biting. By closing time he owes $900, and the butcher has tied a tag to Alan's ankle and hung him in the window.
+
+In plain terms: a budget tells you there's a problem, but a person still has to act on it.
+
+🎫 Your ticket
+
+Payroll, Marketing and Sales all share one Azure subscription. Finance wants to know how much Marketing is spending, and wants a warning before the month's total goes over $2,000.
+
+The manager says: "Great, set a budget, and Azure will switch everything off at $2,000."
+
+Which two tools would you use, and is the manager right?--ags show who spent what, the budget gives the warning, and the manager is wrong about the switch-off. 
+Budget ticket: done
+
+Setting alerts early, like $1,700 idea, is how it's done properly. One budget can hold up to five alert levels, so one budget could cover $1,700, $1,800 and $1,900. 
+Analogy is a dinner bill where I order an 8 dollar salad and sandy orders a 30 dollar steak these are tags: tags show who had the salad and who had the steak. 
+
+tags don't alert anyone. They only label. The budget does the alerting.
+
+Can you set a cut-off? I remember something real, but it depends on the subscription:
+
+Free and credit-based accounts: yes. They have a spending limit, and it equals your credit, so you can't choose the amount. 
+Pay-as-you-go: there isn't one. You'd have to build it yourself, with a budget alert that triggers an automation. 
+My worry about cutting the payroll money is valid as staff not being paid is exactly why you'd only automate the switch-off for test machines, never payroll.
+
+The calculator only estimates and can't stop anything. Real usage shows you more, so you estimate first, then adjust after a month or two.
+i found out Azure pricing isn't like Entra and Intune which is expensive at 10k for 25 staff or less. Those are a set price per person. 
+Azure charges for what you use, so 25 staff could cost very little or a lot.
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Session 6, part 3: governance
+
+1. Microsoft Purview: finds, classifies and protects your data, wherever it's kept. I used part of it in Lab 30, with labels and data loss prevention.
+
+2. Resource locks: stop people deleting or changing things by accident.
+
+Lock	Can you change it?	Can you delete it?
+Delete		Yes				No
+Read-only	No				No
+Locks even apply to Owners. An Owner has to remove the lock first, which makes them stop and think. 
+A lock on a resource group covers everything inside it. learn.microsoft.com
+The trap: a Read-only lock also stops anyone starting or restarting a VM. 
+
+Memory trick: Policy = what you can build. Role = who can touch it. Lock = nobody breaks it by accident.
+
+🐕 Alan owns the castle, so he thinks he can demolish it. Mutley has the wrecking ball key in his stomach. Alan may have it back, but he has to go in and get it. 
+
+In plain terms: a lock protects you from people who are allowed to delete things.
+
+🎫 Your ticket
+
+Alan is an Owner, and he nearly deleted the payroll resource group while tidying up. Its VM is stopped every Friday and started every Monday.
+
+Which lock would you use, why not the other one, and will it stop Alan even though he's an Owner? resource lock is stronger than a are you sure? windows prompt Saff would get a role not a lock so they only have 
+read only access including all peop0le who need to do their wor.
+Lock ticket: done ✅ It will stop Alan even though he's an Owner, and your Windows comparison works well.
+
+To tidy up the answer: the one to use is the Delete lock. Not Read-only, because nobody could start the payroll VM on Monday.
+
+Two fixes:
+A lock is stronger than "Are you sure?" People click Yes to those without reading. With a lock, the delete simply fails. Alan has to find the lock, remove it, then delete again.
+To stop ordinary staff changing things, use a role, not a lock. Give them the Reader role. A Read-only lock hits everyone, including the people who need to do their work.
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Session 7, part 1: tools for managing Azure
+Tool	What it is	Use it when
+Azure portal	The website you click through	One-off jobs, or looking around
+Azure PowerShell	PowerShell commands for Azure	You like Get- and New- commands
+Azure CLI	Commands starting with az	You like Linux-style commands
+Cloud Shell	A command line in your browser with both	You don't want to install anything
+ARM templates and Bicep	A file describing what to build	You need the same setup again and again
+Azure Arc	Brings servers outside Azure into the portal	You have office or AWS servers to manage
+
+Infrastructure as code is the exam's name for building from a file. You run it ten times and get ten matching setups, with no missed clicks.
+
+Memory trick: Bicep = Build it again. Arc = Noah's ark, because it takes in every stray server.
+
+🐕 Alan builds ten kennels by hand. One has no roof, one has no door, and one has Alan nailed inside it. Miss Silky writes one plan, and Mutley builds ten perfect kennels from it. He leaves Alan where he is, as insulation.
+
+In plain terms: click for one, use a file for many.
+
+🎫 Your ticket
+
+A company is opening 10 branches, and each needs the same Azure setup. It also has 5 Ubuntu servers in its own office that it wants to manage from the Azure portal without moving them.
+
+Which tool would you use for each job, and why?
