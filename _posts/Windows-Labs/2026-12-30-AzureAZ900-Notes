@@ -812,3 +812,8 @@ In plain terms: click for one, use a file for many.
 A company is opening 10 branches, and each needs the same Azure setup. It also has 5 Ubuntu servers in its own office that it wants to manage from the Azure portal without moving them.
 
 Which tool would you use for each job, and why?
+ARM templates for the 10 matching branches, and Azure Arc for the 5 Ubuntu servers.
+
+Two small things:
+With Arc, the servers don't move. They stay in the office. A small program is installed on each one so it shows up in the Azure portal.
+Bicep does the same job as ARM templates, but it's easier to read and write. If you see either in an exam question, think "same setup, again and again".
